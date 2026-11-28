@@ -6,7 +6,7 @@
 >
 > 执行日期：2026-10-09（Australia/Brisbane）
 >
-> 任务卡：[`../../tasks/FIRST_RELEASE.md`](../../tasks/FIRST_RELEASE.md)
+> 任务卡：[`../../tasks/FIRST_RELEASE.md`](FIRST_RELEASE.md)
 
 ## 1. 基线与范围
 

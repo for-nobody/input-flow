@@ -1,5 +1,7 @@
 # 触控板 Stage 5 · 数字键盘执行记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-20（Australia/Brisbane）。开发基线为 `main` 的 `124c7e5`，Agent 正式配置为 Schema v6。开工时工作树只有未跟踪的 [Stage 5 任务卡](../tasks/TOUCHPAD_STAGE_5_NUMPAD.md)。
 
 ## 初始取舍

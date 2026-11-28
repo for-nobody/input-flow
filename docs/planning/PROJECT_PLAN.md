@@ -64,7 +64,16 @@ InputFlow 是 Windows 全局键盘与鼠标输入组合引擎。它像一把扳�
 
 首版已按归档任务 [`../archive/first-release/FIRST_RELEASE.md`](../archive/first-release/FIRST_RELEASE.md) 完成有限回归、x64 分发方案、运行依赖、路径、自启动、升级／移除、干净环境和最终包 smoke。版本 `v0.9.0`、MIT License 和 GitHub Pre-release 已发布；支持范围以真实产物为准。MSIX、独立 installer、商业签名、商店和自动更新不是首版交付内容。
 
-发布后按 [`../tasks/POST_RELEASE_SOAK.md`](../tasks/POST_RELEASE_SOAK.md) 逐步完成 24／72 小时及 daily-drive。首版说明必须写明长测尚未完成，不提前承诺核心行为、Schema 或所有设备长期稳定。
+发布后长测按[长测计划](POST_RELEASE_SOAK.md)逐步覆盖 24／72 小时及 daily-drive。首版说明必须写明长测尚未完成，不提前承诺核心行为、Schema 或所有设备长期稳定。
+
+### 2.5 触控板后续方向
+
+先迁移触控板子系统，实施范围和验证门槛由新任务卡定义。迁移时沿用 Stage 1～6 建立的接触跟踪、
+手势判定、区域映射和动作输出，并以[阶段归档](../archive/touchpad/README.md)作为行为和兼容性基线。
+防误触排在子系统迁移之后。
+
+多指轻点、滑动与边缘区域、按应用切层和手势串接可在基础能力稳定后分别评估。继续复用接触与区域引擎，
+以真实输入验证误触、取消和原生行为。设想和实验来源见[原始触控板提案](../archive/touchpad/InputFlow-Touchpad-Expansion-Proposal.md)。
 
 ## 3. 功能需求
 

@@ -54,11 +54,10 @@ Phase G 的拆分只改变长测时间，不取消可靠性要求。发布前发
 - 自启动默认关闭且可启停；升级保留配置；移除不破坏共享运行库。
 - 对最终包重复执行方向、失败／取消、暂停和正常退出 smoke。
 - RC-01 补丁固定后，对新精确包执行双语资源、语言持久化、Narrator／UIA、缩放和受影响输入路径复验；
-  实施证据与未测项见 [`../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md`](../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md)。
+  实施证据与未测项见 [RC-01 验证记录](../archive/first-release/patches/records/RC-01-WinUI3-i18n-en-US-verification.md)。
 
-首版执行已完成，任务归档于
-[`../archive/first-release/FIRST_RELEASE.md`](../archive/first-release/FIRST_RELEASE.md)；当前入口为
-[`../tasks/POST_RELEASE_SOAK.md`](../tasks/POST_RELEASE_SOAK.md)。
+首版执行已完成，见[首版任务归档](../archive/first-release/FIRST_RELEASE.md)。
+发布后长测的准备和采样要求见 [G-POST 计划](POST_RELEASE_SOAK.md)。
 
 分段短测不必串成连续数小时。没有特定硬件时，保留自动证据和真实可用硬件观察，明确未验证范围，
 不得伪造 1000 Hz、跨屏或特殊键物理结果。
@@ -80,8 +79,8 @@ Defender 或其他系统保护来弥补未签名交付。
 
 ## 5. 发布后长测
 
-首版实际发布后，按 [`../tasks/POST_RELEASE_SOAK.md`](../tasks/POST_RELEASE_SOAK.md) 对同一版本和
-包校验和执行分段、24 小时和 72 小时会话。缺陷修复后发布补丁并建立新会话，不把旧版本失败记录
+启动 G-POST 时，按[长测计划](POST_RELEASE_SOAK.md)对同一版本和包校验和执行分段、24 小时和
+72 小时会话。缺陷修复后发布补丁并建立新会话，不把旧版本失败记录
 改写为通过。
 
 ## 6. 记录规则

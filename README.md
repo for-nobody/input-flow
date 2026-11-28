@@ -8,19 +8,14 @@ the withheld input in order on a best-effort basis.
 
 ## Current status
 
-InputFlow v0.9.0 is available as a public GitHub Pre-release. The final RC-01 build adds complete English and
-Simplified Chinese resources to WinUI Settings and passed the affected automated, UI Automation, Narrator,
-125%/150% layout, configuration, and physical-input smoke tests. The published ZIP was downloaded again and its
-SHA-256 verified. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0) and
-[the authoritative current status](docs/status/CURRENT_STATUS.md). G-POST is now the active task; its sampling-tool
-work and formal 1–2 hour, 24-hour, and 72-hour soak sessions have not started.
+InputFlow v0.9.0 is available as a public GitHub Pre-release. The final RC-01 build passed the bilingual WinUI
+Settings, UI Automation, Narrator, layout, configuration, and physical-input smoke checks. The published ZIP's
+SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
-The development checkout also includes experimental Touch Click for Precision Touchpads. It is off by default.
-See the [Stage 3 verification record](docs/records/TOUCHPAD_STAGE_3_TOUCH_CLICK.md) for device coverage and click-source requirements.
-
-The development checkout also adds a same-key double-press trigger and an experimental presentation pointer
-with relative and absolute positioning. The presentation pointer is off by default. See the
-[Stage 4 verification record](docs/records/TOUCHPAD_STAGE_4_PRESENTATION_POINTER.md) for hardware results.
+The development checkout includes same-key double press, experimental Touch Click, a presentation pointer, and
+a virtual touchpad panel. Stage 6 development has wrapped up. The [touchpad archive](docs/archive/touchpad/README.md)
+links to the field results and remaining hardware checks. G-POST is deferred and formal soak testing has yet to
+begin. Follow the [current status](docs/status/CURRENT_STATUS.md) for the next task.
 
 ## Architecture and safety boundaries
 
@@ -115,7 +110,7 @@ key parity, and English/Chinese runtime resource loading. Release packaging is p
 
 - [Documentation index](docs/README.md)
 - [Current status](docs/status/CURRENT_STATUS.md)
-- [Post-release soak task](docs/tasks/POST_RELEASE_SOAK.md)
+- [Post-release soak plan](docs/planning/POST_RELEASE_SOAK.md)
 - [v0.9.0 release notes](docs/releases/V0.9.0.md)
 - [Archived first-release record](docs/archive/first-release/FIRST_RELEASE_RC_EXECUTION.md)
 - [Windows build guide](docs/guides/BUILD_WINDOWS.md)

@@ -1,5 +1,7 @@
 # 触控板 Stage 4 · 演示激光笔记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-19（Australia/Brisbane）。开发基线 `c5497a8`，正式配置 Schema v5。沿用 [Stage 3](TOUCHPAD_STAGE_3_TOUCH_CLICK.md) 的后台 HID、输入标记和旁路。Stage 3 的任务卡验收标记是既有工作树改动。
 
 ## 实现基线

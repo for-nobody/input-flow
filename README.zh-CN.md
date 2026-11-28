@@ -7,17 +7,13 @@ InputFlow 是 Windows 全局键盘与鼠标输入组合引擎。它只暂扣可�
 
 ## 当前状态
 
-InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建为 WinUI Settings 增加完整英语
-和简体中文资源，并已通过受影响的自动、UI Automation、Narrator、125%／150% 布局、配置和物理输入
-smoke；公开下载的 ZIP 已重新下载并验证 SHA-256。参见
-[v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)和
-[当前状态](docs/status/CURRENT_STATUS.md)。G-POST 现为当前活动任务；采样工具改进及正式的 1～2 小时、
-24 小时和 72 小时长测尚未开始。
+InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建通过了双语 WinUI Settings、
+UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载的 ZIP 已复核 SHA-256。
+参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
-开发工作树已接入默认关闭的实验性触控板点击。设备实测范围和点击来源条件见[触控板 Stage 3 记录](docs/records/TOUCHPAD_STAGE_3_TOUCH_CLICK.md)。
-
-开发工作树也新增了同键双击触发和默认关闭的实验性演示激光笔，支持相对与绝对定位。
-实机范围见[触控板 Stage 4 记录](docs/records/TOUCHPAD_STAGE_4_PRESENTATION_POINTER.md)。
+开发检出已接入同键双击、实验性触控板点击、演示激光笔和虚拟操作面板。Stage 6 本轮开发已收口，
+实机结果和待测范围见[触控板归档](docs/archive/touchpad/README.md)。G-POST 已延期，正式长测尚未执行。
+下一项工作见[当前状态](docs/status/CURRENT_STATUS.md)。
 
 ## 架构与安全边界
 
@@ -106,7 +102,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 
 - [文档索引](docs/README.md)
 - [当前状态](docs/status/CURRENT_STATUS.md)
-- [发布后长测任务](docs/tasks/POST_RELEASE_SOAK.md)
+- [发布后长测计划](docs/planning/POST_RELEASE_SOAK.md)
 - [v0.9.0 发布说明](docs/releases/V0.9.0.md)
 - [首版发布归档记录](docs/archive/first-release/FIRST_RELEASE_RC_EXECUTION.md)
 - [Windows 构建指南](docs/guides/BUILD_WINDOWS.md)

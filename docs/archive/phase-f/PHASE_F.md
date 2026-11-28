@@ -181,5 +181,5 @@ Phase F F0～F5、F-PHY-01～07、受影响的 release tombstone／pause／repla
 联合构建均已收口。现场发现的 Release JSON 与 DPI 方向缺陷已保留修复前证据，并由修复后的真实
 四方向结果和自动回归验证。**Phase F 判定为完成（含第 7 节限制）**。
 
-下一执行入口是 [`../../tasks/FIRST_RELEASE.md`](../../tasks/FIRST_RELEASE.md) 的 G-PRE；24／72 小时长测
+下一执行入口是 [`../../tasks/FIRST_RELEASE.md`](../first-release/FIRST_RELEASE.md) 的 G-PRE；24／72 小时长测
 仍按既定决定放在首个 release 之后。

@@ -19,9 +19,9 @@
 | 路径 | 允许内容 |
 |---|---|
 | `docs/governance/` | 文档规则、贡献约定和维护流程 |
-| `docs/planning/` | 产品规划、发布路线和稳定的执行顺序 |
+| `docs/planning/` | 产品规划、发布路线、稳定执行顺序和维护者延期的计划 |
 | `docs/status/` | 唯一的跨阶段当前状态 |
-| `docs/tasks/` | 未完成任务的验收条件和操作清单 |
+| `docs/tasks/` | 已进入执行安排的任务卡、验收条件和操作清单 |
 | `docs/records/` | 当前阶段实际执行的证据，不放未来阶段模板 |
 | `docs/guides/` | 构建、运行、验收和故障排查步骤 |
 | `docs/releases/` | 版本对应的用户发布说明、下载和已知限制 |
@@ -44,12 +44,13 @@
 
 ## 4. 文件生命周期
 
-1. 尚未开始但已确定范围的工作放在 `tasks/`。
+1. 已进入执行安排的工作放在 `tasks/`。范围已定但由维护者延期的工作可保存在 `planning/`，待重新启动时再进入 `tasks/`。
 2. 开始执行时，在 `records/` 建立单阶段记录；不要建立跨多个未来阶段的空模板。
 3. 执行期间，任务卡描述验收门槛，记录文件保存实际证据，当前状态只保存汇总结论。
 4. 阶段完成后，将任务卡和记录移动到对应 `archive/<milestone>/`。
 5. 被新文档替代的旧计划、交接说明和审查清单直接归档；完全相同的副本删除，不再保留第二份。
 6. archive 中的错误事实可以更正，但不能把历史快照改写成当前任务入口。
+7. 任务目录清空时可以不存在。下一张任务卡入库时按需创建目录。
 
 ## 5. 命名与链接
 
@@ -69,7 +70,6 @@ rg --files -g "*.md"
 git diff --check
 rg -n "check-fix-debug-list|00_InputFlow|InputFlow-项目规划|Steps\.md" README.md README.zh-CN.md docs `
   -g "!docs/archive/**" `
-  -g "!docs/releases/patches/**" `
   -g "!docs/governance/DOCUMENTATION_POLICY.md"
 ```
 

@@ -1,5 +1,7 @@
 # InputFlow · Stage 4：触控板演示激光笔与通用同键双击
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 **文档类型**　产品说明与 Codex 开发任务卡　　**状态**　已实现，本机单屏核心流程通过，部分场景待实测
 **适用位置**　`docs/tasks/TOUCHPAD_STAGE_4_PRESENTATION_POINTER.md`
 
@@ -7,7 +9,7 @@
 
 **用户验收场景**　我在笔记本上打开一份 PDF，把演示画面放到投影屏。双击左 Ctrl，投影上出现默认激光点。我切到蓝色笔迹圈出一个公式，再切到空心圆指向其中一项。临时切回鼠标后，我可以在笔记本上操作备注，投影上的圈仍然可见。回到激光笔时，光点回到公式旁。双击右 Ctrl 结束演示，光点和本次笔迹全部消失。关闭设置窗口后，这套操作仍由 Agent 提供。
 
-以[触控板提案](../planning/InputFlow-Touchpad-Expansion-Proposal.md)第 4 节、第 15 节 Stage 4 和第 18 节 Experiment C 为基础。激活方式采用本卡确定的左右 Ctrl 双击。**4A 交付相对移动的完整演示流程，4B 加入绝对映射，并比较两种模式的实际手感。** 翻页手势、演示软件插件和 Stage 5 虚拟数字键盘另行规划。
+以[触控板提案](../InputFlow-Touchpad-Expansion-Proposal.md)第 4 节、第 15 节 Stage 4 和第 18 节 Experiment C 为基础。激活方式采用本卡确定的左右 Ctrl 双击。**4A 交付相对移动的完整演示流程，4B 加入绝对映射，并比较两种模式的实际手感。** 翻页手势、演示软件插件和 Stage 5 虚拟数字键盘另行规划。
 
 ## 1. 用户如何配置
 
@@ -94,6 +96,6 @@ Agent 分别维护**最后操作系统鼠标的位置**和**最后激光点的�
 | 映射与应用 | 比较相对／绝对模式指向同一行小字、图表中心和四角的效果。覆盖单屏、扩展屏、DPI、全屏幻灯片、浏览器和 PDF。用 Teams 或 Zoom 分别共享整个屏幕、单个窗口，在接收端核对可见性；按实际结果说明各方式支持范围 |
 | 生命周期与成本 | 快速切换工具、清屏、停用、锁屏／睡眠、设备或目标屏移除、退出重启；检查残留光点、输入和资源。记录闲置／绘制时 CPU、长时间保留笔迹的内存增长，以及清屏后回收情况 |
 
-在 Windows 宿主机按[构建指南](../guides/BUILD_WINDOWS.md)运行 `scripts/build-windows.ps1`（覆盖 Rust workspace、WinUI Debug／Release、Core／Protocol 与本地化）。独立探针另执行 `cargo test --locked --manifest-path experiments/touchpad-probe/Cargo.toml`。实际运行后记录命令、结果、设备、显示器布局、缩放、应用与限制。用户只需完成需要真实手指、投影或会议接收端的操作，Codex 负责构建、准备复测步骤和整理证据。
+在 Windows 宿主机按[构建指南](../../../guides/BUILD_WINDOWS.md)运行 `scripts/build-windows.ps1`（覆盖 Rust workspace、WinUI Debug／Release、Core／Protocol 与本地化）。独立探针另执行 `cargo test --locked --manifest-path experiments/touchpad-probe/Cargo.toml`。实际运行后记录命令、结果、设备、显示器布局、缩放、应用与限制。用户只需完成需要真实手指、投影或会议接收端的操作，Codex 负责构建、准备复测步骤和整理证据。
 
-**完成判据**　分别报告「通用双击」「4A 相对演示」「4B 绝对映射」的实现、自动测试和实机结果。只有从正式配置入口到外部应用、双位置恢复、清屏和退出均有证据时，才标记对应流程已通过。缺少的设备或场景逐项标为待实测。按[文档治理规则](../governance/DOCUMENTATION_POLICY.md)维护记录、索引和[当前状态](../status/CURRENT_STATUS.md)。
+**完成判据**　分别报告「通用双击」「4A 相对演示」「4B 绝对映射」的实现、自动测试和实机结果。只有从正式配置入口到外部应用、双位置恢复、清屏和退出均有证据时，才标记对应流程已通过。缺少的设备或场景逐项标为待实测。按[文档治理规则](../../../governance/DOCUMENTATION_POLICY.md)维护记录、索引和[当前状态](../../../status/CURRENT_STATUS.md)。

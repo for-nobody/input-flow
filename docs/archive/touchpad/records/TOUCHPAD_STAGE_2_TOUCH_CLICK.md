@@ -1,5 +1,7 @@
 # 触控板 Stage 2 · Touch Click 实验记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-19（Australia/Brisbane）。宿主机为 ASUS Zenbook 14 UX3405MA，Windows x64 build `26200.9974`，触控板 `093A:300D`。
 工作树基线为 `1388640`，独立探针 `0.3.0` 用于 2A，`0.3.1` 用于随后构建的 2B。
 设备归因、描述符解析和单指生命周期沿用 [Stage 1B 实测记录](TOUCHPAD_STAGE_1B_PROBE.md)。

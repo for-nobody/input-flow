@@ -1,6 +1,8 @@
 # InputFlow · Stage 1 触控板只读探针
 
-对应[触控板扩展提案](../planning/InputFlow-Touchpad-Expansion-Proposal.md)的 Stage 1。本次验收范围为一台 Windows 笔记本的前台 Raw Input。
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
+对应[触控板扩展提案](../InputFlow-Touchpad-Expansion-Proposal.md)的 Stage 1。本次验收范围为一台 Windows 笔记本的前台 Raw Input。
 
 ## 要回答的问题
 

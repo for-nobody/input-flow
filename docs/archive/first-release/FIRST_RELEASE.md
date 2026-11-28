@@ -132,7 +132,7 @@ Schema 升级要有迁移与降级说明。旧 Agent／UI 不支持新 Schema �
 
 旧 RC 固定包已经完成本节，但随后加入 RC-01 英语／国际化补丁，因此发布门槛曾重新打开。补丁实现、
 两次 Narrator 修补、最终精确包及实机复验证据见
-[`../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md`](../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md)；
+[`../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md`](patches/records/RC-01-WinUI3-i18n-en-US-verification.md)；
 最终 `c18a0a8` 候选已完成可用环境下的新精确 ZIP 受影响 smoke，RC 门槛再次关闭。
 
 1. 冻结本版新功能，只处理发布阻断缺陷；记录实际提交和是否有未提交构建输入，不自动丢弃用户改动。
@@ -177,7 +177,7 @@ Schema 升级要有迁移与降级说明。旧 Agent／UI 不支持新 Schema �
 - [x] 已获远端发布授权；tag、Pre-release、附件和公开下载 SHA-256 均已回读验证。
 
 **本清单不包含 24／72 小时长测。首版已发布，后续入口为
-[`POST_RELEASE_SOAK.md`](../../tasks/POST_RELEASE_SOAK.md)。**
+[`POST_RELEASE_SOAK.md`](../../planning/POST_RELEASE_SOAK.md)。**
 
 ## 8. 官方参考
 

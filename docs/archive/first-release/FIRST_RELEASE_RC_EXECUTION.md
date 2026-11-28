@@ -161,7 +161,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-releas
 
 该候选随后在 Narrator 实测中暴露中文校验错误通知缺陷并被撤销；第一轮修补候选又暴露英语
 Pause／Resume 状态未朗读，同样撤销。完整历史和 L01～L16 状态见
-[`../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md`](../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md)。
+[`../../releases/patches/RC-01-WinUI3-i18n-en-US-verification.md`](patches/records/RC-01-WinUI3-i18n-en-US-verification.md)。
 
 ## 6. RC-01 最终候选收口
 
@@ -248,4 +248,20 @@ tag 或 Release。随后执行第 6.4 节命令，结果如下：
 
 首版发布任务至此完成。`v0.9.0` tag 和附件作为不可变发布输入保留；后续文档提交只推进 `main`，不得
 移动 tag 或替换同名附件。下一阶段按
-[`POST_RELEASE_SOAK.md`](../../tasks/POST_RELEASE_SOAK.md) 进入 G-POST。
+[`POST_RELEASE_SOAK.md`](../../planning/POST_RELEASE_SOAK.md) 进入 G-POST。
+
+## 7. 发布后的一致性复核
+
+2026-10-26（Australia/Brisbane）复核当时的检出内容。
+
+- `HEAD` 与本地 `origin/main` 均为 `515e2f73087499927e96271860ee128226c67c71`，复核开始时工作区干净；
+  `v0.9.0..HEAD` 的 3 个提交均只修改文档或文档证据，非文档代码差异为 0。
+- `scripts/build-windows.ps1 -SkipRestore` 退出码 0：Rust **172／172**、C# protocol **7／7**、
+  Settings Core **14／14**；格式、严格 Clippy、probe、Release Agent 和本地化契约通过。
+- WinUI Debug／Release 均 0 warning、0 error；293 个双语资源键、85 个 `x:Uid` 和
+  Debug／Release × `en-US`／`zh-CN` 四组 runtime smoke 通过。
+- 本地最终候选 `target/distribution-rc01-c18a0a8-candidate/InputFlow-0.9.0-win-x64.zip`
+  仍为 94,155,158 bytes，实算 SHA-256 仍为
+  `D2C1BE6148E2F3833DEEA9C99D9C882F0BABD2A030A1CFD480D1364387D79D2C`。
+
+本次为发布后的文档和代码一致性检查，G-POST 正式长测另行记录。

@@ -1,6 +1,8 @@
 # InputFlow · Stage 6 触控板虚拟操作面板
 
-**Codex 开发任务卡** · 阶段状态见[当前状态](../status/CURRENT_STATUS.md)，现场证据见[执行记录](../records/TOUCHPAD_STAGE_6_VIRTUAL_PANEL.md)
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
+**Codex 开发任务卡** · 阶段状态见[当前状态](../../../status/CURRENT_STATUS.md)，现场证据见[最终验收矩阵](../records/TOUCHPAD_STAGE_6_VIRTUAL_PANEL.md#验收矩阵进度)
 
 将 Stage 5 数字键盘并入一个「触控板虚拟操作面板」。用户可以直接使用数字、媒体、演示控制预设，也可以在自己触控板的等比例示意图上画区域、绑定动作、保存多套布局。Windows Agent 在 Settings 关闭后仍应独立工作。
 
@@ -8,7 +10,7 @@
 
 ## 1. 开工基线与代码入口
 
-阅读适用的仓库指令、[当前状态](../status/CURRENT_STATUS.md)、[触控板提案](../planning/InputFlow-Touchpad-Expansion-Proposal.md)第 6、10、15 节、[Stage 5 任务卡](TOUCHPAD_STAGE_5_NUMPAD.md)和[Stage 5 执行记录](../records/TOUCHPAD_STAGE_5_NUMPAD.md)。交接快照为 2026-11-20 的 034057 版，配置 schema v7。开工先记录实际分支、HEAD、工作树和构建方式，再按当前实现调整入口。
+阅读适用的仓库指令、[当前状态](../../../status/CURRENT_STATUS.md)、[触控板提案](../InputFlow-Touchpad-Expansion-Proposal.md)第 6、10、15 节、[Stage 5 任务卡](TOUCHPAD_STAGE_5_NUMPAD.md)和[Stage 5 执行记录](../records/TOUCHPAD_STAGE_5_NUMPAD.md)。交接快照为 2026-11-20 的 034057 版，配置 schema v7。开工先记录实际分支、HEAD、工作树和构建方式，再按当前实现调整入口。
 
 | 要查明的行为 | 现有入口（相对仓库根目录） |
 |---|---|

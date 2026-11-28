@@ -1,5 +1,7 @@
 # 触控板 Stage 3 · Touch Click 集成记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-19（Australia/Brisbane），开始于 `f44d0e0`。此前在 ASUS Zenbook 14 UX3405MA（Windows x64 build `26200.9974`）验证了前台 HID 接触和目标消息。
 [1B](TOUCHPAD_STAGE_1B_PROBE.md) 和 [2B](TOUCHPAD_STAGE_2_TOUCH_CLICK.md) 保留了描述符、原始样本和 F7 两次历史保护停用。
 F7 专项复测实际送达 10 组双击和 21 组单击，证据只覆盖已接收的接触。

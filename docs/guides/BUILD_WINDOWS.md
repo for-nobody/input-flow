@@ -194,7 +194,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-windows.ps
 
 ## 9. 验证记录位置
 
-- 当前阶段的实际命令、测试数量和结果写入 [`../records/`](../records/)。
+- 当前阶段的实际命令、测试数量和结果写入 `docs/records/`，阶段归档索引见
+  [历史执行记录](../archive/README.md)。
 - 当前跨阶段结论写入 [`../status/CURRENT_STATUS.md`](../status/CURRENT_STATUS.md)。
 - M6／M7 的已完成 Windows、资源和 UI 证据保存在 [`../archive/m6/`](../archive/m6/) 和
   [`../archive/m7/`](../archive/m7/)。
@@ -266,6 +267,7 @@ Rust 诊断源路径，Release WinUI 项目关闭 CodeView/PDB 路径；打包�
 
 发布前只要求 Phase F 的短时物理移动、G-PRE 的有限输入／恢复、H 的分发和 RC 最终包 smoke。24／72 小时、长期 daily-drive 均在首版发布后，不要求在 RC 前等待。
 
-现有五分钟采样脚本的 `DurationSeconds` 上限为 86400、固定 PID，不能直接宣称支持可靠 72 小时采样。G-POST 另行核对／扩展超时、断线重连、实例身份、分段轮转与可取消机制，保留短测工具。详见 [`../tasks/POST_RELEASE_SOAK.md`](../tasks/POST_RELEASE_SOAK.md)。
+现有五分钟采样脚本的 `DurationSeconds` 上限为 86400、使用固定 PID。G-POST 启动时按
+[长测计划](../planning/POST_RELEASE_SOAK.md)检查超时、断线重连、实例身份、分段轮转与可取消机制。
 
 所有证据继续分自动／故障注入／脚本／物理输入；环境限制和未执行项不得自动变成“通过”。

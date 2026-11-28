@@ -1,5 +1,7 @@
 # 规则页滚动与托盘打开设置修复记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-20（Australia/Brisbane）。基线为 Stage 5 后的 `45bb281`。验收使用独立的配置、界面偏好和 Agent 实例。[任务卡](../tasks/FIX_RULES_SCROLL_AND_TRAY_SETTINGS.md)
 
 ## A · 规则页滚动
@@ -19,7 +21,7 @@
 
 修复前，运行中的开发 Agent PID 33056 位于 `target\release\inputflow-agent.exe`。现有日志多次记录 `open_settings: settings executable is unavailable`，目标均为其同目录的 `InputFlow.Settings.exe`。现场核对确认该文件缺失，WinUI 项目的开发输出中存在该文件。本次定位到的故障条件是开发目录直接启动 Agent；便携目录的默认解析以 Agent 自身位置为准。
 
-新增联合开发入口 `scripts\run-windows.ps1`，由 MSBuild 定位所选构建配置，把 Settings 绝对路径传给首个 Agent。Agent 使用 Settings 所在目录启动子进程，记录路径、工作目录、PID 和三秒内的退出状态。缺文件、创建进程失败和异常早退时会给用户提示。Settings 按原窗口的 Win32 属性定位已有实例，最小化时请求恢复；Windows 拒绝切到前台时请求闪烁任务栏并留日志。[开发指南](../guides/BUILD_WINDOWS.md)
+新增联合开发入口 `scripts\run-windows.ps1`，由 MSBuild 定位所选构建配置，把 Settings 绝对路径传给首个 Agent。Agent 使用 Settings 所在目录启动子进程，记录路径、工作目录、PID 和三秒内的退出状态。缺文件、创建进程失败和异常早退时会给用户提示。Settings 按原窗口的 Win32 属性定位已有实例，最小化时请求恢复；Windows 拒绝切到前台时请求闪烁任务栏并留日志。[开发指南](../../../guides/BUILD_WINDOWS.md)
 
 | 修复后试验 | Agent → Settings PID | 结果 |
 | --- | --- | --- |

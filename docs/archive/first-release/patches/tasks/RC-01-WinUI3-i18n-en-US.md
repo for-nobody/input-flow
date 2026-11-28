@@ -1,9 +1,11 @@
 # InputFlow RC-01 — WinUI 3 国际化与英语补丁实施任务
 
-> **文件位置**：`docs/releases/patches/RC-01-WinUI3-i18n-en-US.md`
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
+> **原文件位置**：`docs/releases/patches/RC-01-WinUI3-i18n-en-US.md`
 > **任务类型**：首个公开 Pre-release 前的有限范围 RC 补丁（i18n + a11y + README）
 > **日期**：2026-10-10（Australia/Brisbane）
-> **状态**：本地实现和自动／UIA 工程验证已完成；等待新的 RC 实机 smoke，详见[验证记录](RC-01-WinUI3-i18n-en-US-verification.md)。
+> **状态**：本地实现和自动／UIA 工程验证已完成；等待新的 RC 实机 smoke，详见[验证记录](../records/RC-01-WinUI3-i18n-en-US-verification.md)。
 > **任务名称**：`RC-01 WinUI3 i18n/en-US`
 > **语言约定**：本文和执行记录使用中文；代码标识符、注释、测试名称和 commit message 使用英文；最终用户可见文本用 `.resw` 本地化。
 

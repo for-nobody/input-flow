@@ -1,5 +1,7 @@
 # InputFlow · Stage 2：Touch Click 实验原型
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 建议位置为 `docs/tasks/TOUCHPAD_STAGE_2_TOUCH_CLICK.md`。任务状态为待执行。对应触控板提案第 3 节、第 15 节 Stage 2，以及第 18 节 Experiment A。
 
 **目标**　在同一块触控板的左侧和右侧，手指短触抬起都能产生一次左键；单指原地长触能在抬起前产生一次右键；移动光标、滚动或拖动时能照常操作。交付一个可在 Windows 宿主机运行的独立前台原型，以及一次有实际点击结果的实机记录。正式 Agent、WinUI、配置 schema 和发布包的集成属于 Stage 3。

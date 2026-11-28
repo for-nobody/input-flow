@@ -1,5 +1,7 @@
 # InputFlow Touchpad Expansion Proposal
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 > Status: Future Feature Proposal  
 > Purpose: Preserve and formalise the current product ideas for future InputFlow development.  
 > Scope: Windows Precision Touchpad enhancement, touch-based click semantics, presentation interaction, virtual numpad, and general touchpad layers.  

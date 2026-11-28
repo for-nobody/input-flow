@@ -1,12 +1,14 @@
 # InputFlow · Stage 5：触控板数字键盘
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 **文档类型**　产品行为与 Codex 开发任务卡
 **状态**　已执行
 **仓库位置**　`docs/tasks/TOUCHPAD_STAGE_5_NUMPAD.md`
 
 **验收场景**　用户把输入焦点放在左侧文本框，鼠标箭头停在右侧文本框。开启数字键盘，在板面依次轻触 5、0、5，左框应得到 `505`，右框保持空白，焦点仍在左框。随后从 5 滑进 6，再滑回 5 抬手，两框都没有新增数字。退出模式后，触控板恢复日常操作。整个过程可以关闭 WinUI Settings。
 
-Stage 5 对应[触控板提案](../planning/InputFlow-Touchpad-Expansion-Proposal.md)第 5 节、第 15 节 Stage 5 和 Experiment B。交付范围为固定十个数字、格间留白、屏幕布局提示、配置，以及可用于判断盲输表现的基本统计。下文 5A～5C 是本任务的实施顺序。
+Stage 5 对应[触控板提案](../InputFlow-Touchpad-Expansion-Proposal.md)第 5 节、第 15 节 Stage 5 和 Experiment B。交付范围为固定十个数字、格间留白、屏幕布局提示、配置，以及可用于判断盲输表现的基本统计。下文 5A～5C 是本任务的实施顺序。
 
 ## 1. 板面布局与命中
 
@@ -57,7 +59,7 @@ Stage 5 对应[触控板提案](../planning/InputFlow-Touchpad-Expansion-Proposa
 
 ## 5. Codex 实施顺序
 
-先读当前 checkout 的适用指令、[项目状态](../status/CURRENT_STATUS.md)、上述提案与实机记录。随附快照的配置 schema 为 v6，以下入口供定位。开工时将工作树基线、采用的默认值、命中边界及关键取舍写入 `docs/records/TOUCHPAD_STAGE_5_NUMPAD.md`，随后继续实现。
+先读当前 checkout 的适用指令、[项目状态](../../../status/CURRENT_STATUS.md)、上述提案与实机记录。随附快照的配置 schema 为 v6，以下入口供定位。开工时将工作树基线、采用的默认值、命中边界及关键取舍写入 `docs/records/TOUCHPAD_STAGE_5_NUMPAD.md`，随后继续实现。
 
 | 步骤 | 查阅与修改入口 | 本步可验证的结果 |
 |---|---|---|
@@ -78,6 +80,6 @@ Stage 5 对应[触控板提案](../planning/InputFlow-Touchpad-Expansion-Proposa
 | 视觉提示与盲输 | 同一块触控板、同一布局分别用「始终显示」和「不显示」输入固定的 `1234567890`，再穿插 `505`／`55`。可参考提案的 20～50 轮做练习对照，记录实际轮数。比较首轮与熟悉后的错数、漏数、额外数字、边界取消、每串用时及操作者手感；刻意取消的试次独立计数 |
 | 诊断与回归 | 用操作者独立确认的预期试次作分母，记录报告为零、无完整接触、识别取消、输出失败与目标不一致。日常诊断只需汇总计数和原因；在显式测试会话用固定样例核对逐次结果，避免把用户实际录入的一串数字写进常驻日志。回归原有键鼠规则、Touch Click 和激光笔进入／退出快捷键 |
 
-在 Windows 宿主机按[构建指南](../guides/BUILD_WINDOWS.md)运行 `scripts/build-windows.ps1`，再运行独立探针测试 `cargo test --locked --manifest-path experiments/touchpad-probe/Cargo.toml`。将实际命令、设备、Windows 版本、原生设置、格间留白比例、失败样例和未覆盖项写入执行记录。依[文档治理规则](../governance/DOCUMENTATION_POLICY.md)更新索引和状态。
+在 Windows 宿主机按[构建指南](../../../guides/BUILD_WINDOWS.md)运行 `scripts/build-windows.ps1`，再运行独立探针测试 `cargo test --locked --manifest-path experiments/touchpad-probe/Cargo.toml`。将实际命令、设备、Windows 版本、原生设置、格间留白比例、失败样例和未覆盖项写入执行记录。依[文档治理规则](../../../governance/DOCUMENTATION_POLICY.md)更新索引和状态。
 
 **完成判据**　用户能从正式设置启用，在外部应用当前目标中准确输入数字，跨键取消可重现，退出后恢复原有操作。报告分别说明自动测试、宿主机真实送达和盲输体验。若某组合只能观察或尚有原生点击干扰，按实际支持条件标注；Stage 5 的完成证据以本次实测为准。

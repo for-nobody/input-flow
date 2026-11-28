@@ -1,5 +1,7 @@
 # 触控板 Stage 1A 实机记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-19（Australia/Brisbane）。ASUS Zenbook 14 UX3405MA，Windows x64 build `26200.9974`。
 探针 `0.1.0`，基于仓库 `2530f3b` 工作树，Rust `1.98.1`、`windows-sys 0.61.2`。
 本次使用前台注册，未启用 `RIDEV_INPUTSINK`。

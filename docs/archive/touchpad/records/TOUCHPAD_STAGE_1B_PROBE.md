@@ -1,5 +1,7 @@
 # 触控板 Stage 1B 实机记录
 
+> 归档快照 · 本文保留当时的任务要求或执行观察。
+
 2026-11-19（Australia/Brisbane）。ASUS Zenbook 14 UX3405MA，Windows x64 build `26200.9974`。
 独立探针 `0.2.0`，Rust `1.98.1`，`windows-sys 0.61.2`。延续 [Stage 1A](TOUCHPAD_STAGE_1A_PROBE.md)
 已确认的 ASUS `093A:300D` 触控板集合。本次在前台测试。
