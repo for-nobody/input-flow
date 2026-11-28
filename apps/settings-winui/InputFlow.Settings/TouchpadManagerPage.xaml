@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="InputFlow_Settings.TouchpadManagerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:InputFlow_Settings.Controls">
+    <UserControl.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Escape" Invoked="CancelCapture_Invoked" />
+    </UserControl.KeyboardAccelerators>
+    <NavigationView x:Name="Navigation" x:Uid="ManagerNavigation" PaneDisplayMode="Auto"
+                    IsBackButtonVisible="Collapsed" IsSettingsVisible="False" SelectionChanged="Navigation_SelectionChanged">
+        <NavigationView.MenuItems>
+            <NavigationViewItem x:Name="OverviewNavigation" x:Uid="ManagerOverviewNavigation" Tag="overview" IsSelected="True">
+                <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="ClickNavigation" x:Uid="ManagerClickNavigation" Tag="click">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C9;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="PointerNavigation" x:Uid="ManagerPointerNavigation" Tag="pointer">
+                <NavigationViewItem.Icon><SymbolIcon Symbol="Edit" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="PanelNavigation" x:Uid="ManagerPanelNavigation" Tag="panel">
+                <NavigationViewItem.Icon><SymbolIcon Symbol="ViewAll" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+        </NavigationView.MenuItems>
+        <Grid Padding="20,12,20,16" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Spacing="5">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="ApplyButton" x:Uid="ApplyAllButton" Click="Apply_Click" />
+                    <Button x:Name="RetryButton" x:Uid="RetryConnectionButton" Click="Retry_Click" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock x:Uid="ApplyAllScope" TextWrapping="Wrap" />
+                <TextBlock x:Name="SharedState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <StackPanel Grid.Row="1">
+                <InfoBar x:Name="CaptureBar" x:Uid="CaptureBar" AutomationProperties.LiveSetting="Assertive">
+                    <InfoBar.ActionButton>
+                        <Button x:Uid="CancelCaptureButton" Click="CancelCapture_Click" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <InfoBar x:Name="OperationBar" AutomationProperties.LiveSetting="Polite" IsClosable="True" />
+            </StackPanel>
+            <ScrollViewer x:Name="PageScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                <ContentControl x:Name="EditSurface" HorizontalContentAlignment="Stretch">
+                    <StackPanel Spacing="12">
+                        <StackPanel x:Name="BindingEditor" Spacing="10" Visibility="Collapsed">
+                            <TextBlock x:Name="BindingTitle" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <InfoBar x:Name="BindingError" Severity="Error" AutomationProperties.LiveSetting="Assertive" />
+                            <ComboBox x:Name="TriggerTypeCombo" x:Uid="TriggerTypeCombo" SelectionChanged="TriggerTypeCombo_SelectionChanged">
+                                <ComboBoxItem x:Uid="TriggerKeyChord" Tag="key_chord" />
+                                <ComboBoxItem x:Uid="TriggerKeyMouseButton" Tag="key_mouse_button" />
+                                <ComboBoxItem x:Uid="TriggerHold" Tag="hold" />
+                                <ComboBoxItem x:Uid="TriggerHoldMouseButton" Tag="hold_mouse_button" />
+                                <ComboBoxItem x:Uid="TriggerMouseDirection" Tag="mouse_direction" />
+                                <ComboBoxItem x:Name="DoubleTapChoice" x:Uid="TriggerDoubleTap" Tag="double_tap" Visibility="Collapsed" />
+                            </ComboBox>
+                            <TextBlock x:Uid="PrimaryKeyLabel" FontWeight="SemiBold" />
+                            <controls:KeyPicker x:Name="PrimaryKeyPicker" CaptureRequested="KeyPicker_CaptureRequested" />
+                            <StackPanel x:Name="SecondKeyPanel" Spacing="6">
+                                <TextBlock x:Uid="SecondaryKeyLabel" FontWeight="SemiBold" />
+                                <controls:KeyPicker x:Name="SecondaryKeyPicker" CaptureRequested="KeyPicker_CaptureRequested" />
+                            </StackPanel>
+                            <StackPanel x:Name="TimeoutPanel" Spacing="6" Visibility="Collapsed">
+                                <NumberBox x:Name="TimeoutBox" x:Uid="TimeoutBox" Maximum="60000" Minimum="1" SpinButtonPlacementMode="Inline" Value="250" />
+                                <TextBlock x:Name="TimeoutHelpText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel x:Name="MousePanel" Spacing="6" Visibility="Collapsed">
+                                <TextBlock x:Uid="MouseButtonLabel" FontWeight="SemiBold" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="MouseButtonCombo" x:Uid="MouseButtonCombo" HorizontalAlignment="Stretch" />
+                                    <Button x:Name="RecordMouseButtonButton" x:Uid="RecordMouseButtonButton" Grid.Column="1" Click="RecordMouseButton_Click" />
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel x:Name="DirectionPanel" Spacing="8" Visibility="Collapsed">
+                                <TextBlock x:Uid="DirectionParametersLabel" FontWeight="SemiBold" />
+                                <ComboBox x:Name="DirectionCombo" x:Uid="DirectionCombo" HorizontalAlignment="Stretch" />
+                                <NumberBox x:Name="DirectionDistanceBox" x:Uid="DirectionDistanceBox" Maximum="2000" Minimum="10" SpinButtonPlacementMode="Inline" Value="80" />
+                                <NumberBox x:Name="DirectionDurationBox" x:Uid="DirectionDurationBox" Maximum="5000" Minimum="100" SpinButtonPlacementMode="Inline" Value="500" />
+                                <NumberBox x:Name="DirectionToleranceBox" x:Uid="DirectionToleranceBox" Maximum="2000" Minimum="0" SpinButtonPlacementMode="Inline" Value="40" />
+                                <TextBlock x:Uid="DirectionHelpText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                                <Button x:Uid="PanelSaveDraftButton" Click="CommitBinding_Click" />
+                                <Button x:Name="ClearBindingButton" x:Uid="PresentationRemoveBinding" Click="ClearBinding_Click" />
+                                <Button x:Uid="BindingCancelButton" Click="CancelBinding_Click" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="OverviewPage" Spacing="9">
+                            <TextBlock x:Uid="ManagerOverviewTitle" FontSize="24" FontWeight="SemiBold" />
+                            <StackPanel x:Name="ClickOverview" Spacing="4">
+                                <Button x:Uid="ManagerClickLink" Tag="click" Click="Navigate_Click" />
+                                <TextBlock x:Name="ClickOverviewText" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel x:Name="PointerOverview" Spacing="4">
+                                <Button x:Uid="ManagerPointerLink" Tag="pointer" Click="Navigate_Click" />
+                                <TextBlock x:Name="PointerOverviewText" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel x:Name="PanelOverview" Spacing="4">
+                                <Button x:Name="PanelOverviewButton" x:Uid="ManagerPanelLink" Tag="panel" Click="Navigate_Click" />
+                                <TextBlock x:Name="PanelOverviewText" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="ClickPage" Spacing="9" Visibility="Collapsed">
+                            <TextBlock x:Uid="TouchClickTitle" FontSize="24" FontWeight="SemiBold" />
+                            <ToggleSwitch x:Name="TouchClickEnabled" x:Uid="TouchClickEnabled" Toggled="TouchClickEnabled_Toggled" />
+                            <NumberBox x:Name="TouchShort" x:Uid="TouchShort" Minimum="1" Maximum="60000" ValueChanged="TouchParameter_Changed" />
+                            <NumberBox x:Name="TouchHold" x:Uid="TouchHold" Minimum="1" Maximum="60000" ValueChanged="TouchParameter_Changed" />
+                            <NumberBox x:Name="TouchMovement" x:Uid="TouchMovement" SmallChange="0.1" ValueChanged="TouchParameter_Changed" />
+                            <TextBlock x:Name="TouchClickStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="PointerPage" Spacing="9" Visibility="Collapsed">
+                            <TextBlock x:Uid="PresentationTitle" FontSize="24" FontWeight="SemiBold" />
+                            <ToggleSwitch x:Name="PresentationEnabled" x:Uid="PresentationEnabled" Toggled="PresentationEnabled_Toggled" />
+                            <TextBlock x:Name="PresentationSummary" TextWrapping="Wrap" />
+                            <TextBlock x:Name="PresentationState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="PresentationEdit" x:Uid="PresentationEditButton" Click="PresentationEdit_Click" />
+                            <StackPanel x:Name="PresentationEditor" Visibility="Collapsed" Spacing="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="PresentationDoneButton" Click="PresentationDone_Click" />
+                                    <Button x:Uid="PresentationDiscardButton" Click="PresentationDiscard_Click" />
+                                </StackPanel>
+                                <TextBlock x:Uid="PresentationBindingsTitle" FontSize="18" FontWeight="SemiBold" />
+                                <StackPanel x:Name="PresentationBindings" Spacing="4" />
+                                <TextBlock x:Uid="PresentationPresetsTitle" FontSize="18" FontWeight="SemiBold" />
+                                <StackPanel x:Name="PresentationPresetRows" Spacing="3" />
+                                <StackPanel Spacing="6">
+                                    <Button x:Uid="PresentationAddPreset" Click="PresentationAddPreset_Click" />
+                                    <Button x:Uid="PresentationDeletePreset" x:Name="PresentationDeletePresetButton" Click="PresentationDeletePreset_Click" />
+                                    <Button x:Uid="PresentationMoveUp" Tag="-1" Click="PresentationMovePreset_Click" />
+                                    <Button x:Uid="PresentationMoveDown" Tag="1" Click="PresentationMovePreset_Click" />
+                                </StackPanel>
+                                <StackPanel x:Name="SelectedPresentationPreset" Spacing="8">
+                                    <TextBox x:Uid="PresentationPresetName" x:Name="PresentationPresetName" LostFocus="PresentationPresetFields_Changed" />
+                                    <ComboBox x:Uid="PresentationShapeLabel" x:Name="PresentationShape" SelectionChanged="PresentationShape_Changed">
+                                        <ComboBoxItem x:Uid="PresentationShapeRing" />
+                                        <ComboBoxItem x:Uid="PresentationShapeDot" />
+                                        <ComboBoxItem x:Uid="PresentationShapeInk" />
+                                    </ComboBox>
+                                    <Border x:Name="PresentationPreview" Height="76" HorizontalAlignment="Stretch" CornerRadius="6" />
+                                    <ToggleSwitch x:Uid="PresentationPreviewDark" x:Name="PresentationPreviewDark" Toggled="PresentationPreview_Changed" />
+                                    <TextBox x:Uid="PresentationHexColor" x:Name="PresentationHexColor" LostFocus="PresentationPresetFields_Changed" />
+                                    <Button x:Uid="PresentationColorPicker">
+                                        <Button.Flyout>
+                                            <Flyout>
+                                                <ColorPicker x:Uid="PresentationColorPickerControl" x:Name="PresentationColorPickerControl" IsAlphaEnabled="False" ColorChanged="PresentationColor_Changed" />
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <StackPanel x:Name="PresentationSwatches" Spacing="4" Orientation="Horizontal" />
+                                    <NumberBox x:Uid="PresentationDiameter" x:Name="PresentationDiameter" Minimum="2" Maximum="256" ValueChanged="PresentationNumber_Changed" />
+                                    <NumberBox x:Uid="PresentationRingWidth" x:Name="PresentationRingWidth" Minimum="1" Maximum="127" ValueChanged="PresentationNumber_Changed" />
+                                    <NumberBox x:Uid="PresentationInkWidth" x:Name="PresentationInkWidth" Minimum="1" Maximum="64" ValueChanged="PresentationNumber_Changed" />
+                                    <ToggleSwitch x:Uid="PresentationTimedInk" x:Name="PresentationTimedInk" Toggled="PresentationTimedInk_Toggled" />
+                                    <NumberBox x:Uid="PresentationRetention" x:Name="PresentationRetention" Minimum="1" Maximum="600" ValueChanged="PresentationNumber_Changed" />
+                                </StackPanel>
+                                <TextBlock x:Uid="PresentationLocationTitle" FontSize="18" FontWeight="SemiBold" />
+                                <ComboBox x:Uid="PresentationDisplayTarget" x:Name="PresentationDisplayTarget" SelectionChanged="PresentationDisplay_Changed" />
+                                <Button x:Uid="PresentationIdentifyDisplays" Click="PresentationIdentify_Click" HorizontalAlignment="Left" />
+                                <ComboBox x:Uid="PresentationMovement" x:Name="PresentationMovement" SelectionChanged="PresentationMovement_Changed">
+                                    <ComboBoxItem x:Uid="PresentationRelative" />
+                                    <ComboBoxItem x:Uid="PresentationAbsolute" />
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PanelPage" Spacing="9" Visibility="Collapsed">
+                            <TextBlock x:Name="NumpadCardTitle" x:Uid="NumpadTitle" FontSize="24" FontWeight="SemiBold" />
+                            <ToggleSwitch x:Name="NumpadEnabled" x:Uid="NumpadEnabled" Toggled="NumpadEnabled_Toggled" />
+                            <TextBlock x:Name="NumpadState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="NumpadCounts" TextWrapping="Wrap" />
+                            <StackPanel Spacing="6">
+                                <Button x:Name="NumpadStart" Click="NumpadBinding_Click" />
+                                <Button x:Name="NumpadStop" Click="NumpadBinding_Click" />
+                                <ComboBox x:Name="NumpadGuideChoice" x:Uid="NumpadGuideChoice" SelectionChanged="NumpadGuide_Changed">
+                                    <ComboBoxItem x:Uid="NumpadGuideAlways" />
+                                    <ComboBoxItem x:Uid="NumpadGuideTwoSeconds" />
+                                    <ComboBoxItem x:Uid="NumpadGuideFirstInput" />
+                                    <ComboBoxItem x:Uid="NumpadGuideNever" />
+                                </ComboBox>
+                            </StackPanel>
+                            <Grid x:Name="PanelManagement" ColumnSpacing="16" RowSpacing="10" Visibility="Collapsed"
+                                  SizeChanged="PanelManageGrid_SizeChanged">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PanelSidebarColumn" Width="248"/></Grid.ColumnDefinitions>
+                                <StackPanel x:Name="PanelDetails" Spacing="9" />
+                                <Expander x:Name="PanelSidebar" Grid.Column="1" HorizontalAlignment="Stretch" IsExpanded="True" x:Uid="ManagerPresetList">
+                                    <StackPanel x:Name="PanelListContent" Spacing="6" />
+                                </Expander>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ContentControl>
+            </ScrollViewer>
+        </Grid>
+    </NavigationView>
+</UserControl>

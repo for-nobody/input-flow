@@ -6,10 +6,9 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace InputFlow_Settings;
 
-public sealed partial class MainPage
+public sealed partial class TouchpadManagerPage
 {
     private readonly Dictionary<string, PanelCanvasWindow> _panelEditors = new(StringComparer.Ordinal);
-    private bool _managingPanel;
     private string? _viewedLayout;
     private VirtualPanelDocument? _renderedPanel;
     private bool _renderedPanelBusy;
@@ -28,26 +27,6 @@ public sealed partial class MainPage
         RefreshPanelManagement();
     }
 
-    private void PanelManage_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy || RuleEditor.Visibility == Visibility.Visible) return;
-        ShowPanelManagement(true);
-    }
-
-    private void ShowPanelManagement(bool visible)
-    {
-        if (_managingPanel == visible) return;
-        _managingPanel = visible;
-        if (!visible && _presentationBinding?.Operation == PresentationOperation.PanelSelect) CancelRuleEdit();
-        PanelManagement.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        RulesList.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
-        if (visible)
-        {
-            _renderedPanel = null;
-            RefreshPanelManagement();
-        }
-    }
-
     private void PanelManageGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         bool narrow = e.NewSize.Width < 630;
@@ -58,7 +37,7 @@ public sealed partial class MainPage
 
     private void RefreshPanelManagement()
     {
-        if (!_managingPanel || CurrentPanel is not { } panel) return;
+        if (CurrentPanel is not { } panel) return;
         if (!ReferenceEquals(panel, _renderedPanel) || _renderedPanelBusy != _busy)
         {
             _renderedPanel = panel;
@@ -106,7 +85,7 @@ public sealed partial class MainPage
         var add = PanelButton("Panel_New", async () =>
         {
             string? name = await AskLayoutNameAsync("Panel_New", AppResources.Get("Panel_NewDefaultName"));
-            if (name is null || CurrentPanel is not { } current || current.Layouts.Count >= 24) return;
+            if (_busy || name is null || CurrentPanel is not { } current || current.Layouts.Count >= 24) return;
             PanelLayout layout = PanelLayout.Blank(name);
             _viewedLayout = layout.Id;
             SetPanel(current.Add(layout));
@@ -135,7 +114,6 @@ public sealed partial class MainPage
         _editPanelCanvas = null;
         _panelPreview = null;
         _panelDimensions = null;
-        PanelDetails.Children.Add(PanelButton("Panel_Back", () => ShowPanelManagement(false)));
         PanelDetails.Children.Add(new TextBlock { Text = AppResources.Get("Panel_Manage"), FontSize = 22 });
         _panelNotice = new TextBlock { TextWrapping = TextWrapping.Wrap };
         AutomationProperties.SetLiveSetting(_panelNotice, AutomationLiveSetting.Polite);
@@ -183,7 +161,7 @@ public sealed partial class MainPage
                 Content = AppResources.Format("Panel_DeleteConfirm", LayoutName(selected)),
                 PrimaryButtonText = AppResources.Get("Panel_Delete"), CloseButtonText = AppResources.Get("Common_Back"),
             };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary && CurrentPanel is { } current)
+            if (await ShowLocalDialogAsync(dialog) == ContentDialogResult.Primary && !_busy && CurrentPanel is { } current)
                 SetPanel(current.Remove(selected.Id));
         });
         ActionButton("Panel_SetDefault", Symbol.Pin, () =>
@@ -237,7 +215,7 @@ public sealed partial class MainPage
 
     private void UpdatePanelLayout(string id, Func<PanelLayout, PanelLayout> update)
     {
-        if (CurrentPanel is { } panel && panel.Layouts.FirstOrDefault(layout => layout.Id == id) is { } layout)
+        if (!_busy && CurrentPanel is { } panel && panel.Layouts.FirstOrDefault(layout => layout.Id == id) is { } layout)
         {
             PanelLayout updated = update(layout);
             if (updated != layout) SetPanel(panel.Replace(updated));
@@ -254,53 +232,34 @@ public sealed partial class MainPage
             DefaultButton = ContentDialogButton.Primary, IsPrimaryButtonEnabled = PanelGeometryEditor.ValidText(initial, 80),
         };
         name.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = PanelGeometryEditor.ValidText(name.Text, 80);
-        return await dialog.ShowAsync() == ContentDialogResult.Primary ? name.Text.Trim() : null;
+        return await ShowLocalDialogAsync(dialog) == ContentDialogResult.Primary ? name.Text.Trim() : null;
     }
 
     private void OpenPanelCanvas(PanelLayout layout)
     {
+        if (_busy) return;
         if (_panelEditors.TryGetValue(layout.Id, out PanelCanvasWindow? existing))
         {
             existing.BringForward();
             return;
         }
         var window = new PanelCanvasWindow(layout, LayoutName(layout), PanelStatus?.WidthMm, PanelStatus?.HeightMm,
-            geometry => SavePanelCanvas(layout, geometry), picker => StartCaptureAsync(picker, mouseTarget: false),
-            CancelCaptureBestEffortAsync);
+            edit => _draft.SavePanelCanvas(edit.Original, edit.Geometry, _draft.OperationInProgress || _host!.IsCapturing),
+            picker => _host!.StartManagerCaptureAsync(picker), _host!.CancelCaptureBestEffortAsync,
+            () => _draft.OperationInProgress || _host!.IsCapturing);
         _panelEditors.Add(layout.Id, window);
         window.Closed += (_, _) =>
         {
             _panelEditors.Remove(layout.Id);
-            if (!_closingPanelEditors && _managingPanel)
-            {
-                App.ActivateMainWindow();
-                _editPanelCanvas?.Focus(FocusState.Programmatic);
-            }
+            if (_closingCanvases) return;
+            _viewedLayout = layout.Id;
+            _renderedPanel = null;
+            Navigate("panel");
+            RefreshPanelManagement();
+            _activate?.Invoke();
+            if (_editPanelCanvas?.Focus(FocusState.Programmatic) != true)
+                PanelNavigation.Focus(FocusState.Programmatic);
         };
         window.Activate();
-    }
-
-    private string? SavePanelCanvas(PanelLayout original, PanelGeometry geometry)
-    {
-        string? error = _draft.SavePanelCanvas(original, geometry, _busy);
-        if (error is null) RefreshPanelManagement();
-        return error;
-    }
-
-    private bool _closingPanelEditors;
-
-    private async Task<bool> ClosePanelEditorsAsync()
-    {
-        _closingPanelEditors = true;
-        try
-        {
-            foreach (PanelCanvasWindow window in _panelEditors.Values.ToArray())
-                if (!await window.ConfirmCloseAsync()) return false;
-            return true;
-        }
-        finally
-        {
-            _closingPanelEditors = false;
-        }
     }
 }

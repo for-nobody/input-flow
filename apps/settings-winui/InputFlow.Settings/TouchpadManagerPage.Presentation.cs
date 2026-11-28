@@ -6,121 +6,87 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.UI;
+using static InputFlow_Settings.MainPage;
 
 namespace InputFlow_Settings;
 
-public sealed partial class MainPage
+public sealed partial class TouchpadManagerPage
 {
     private enum PresentationOperation { Start, Stop, Mouse, Clear, Preset, NumpadStart, NumpadStop, PanelSelect }
     private sealed record BindingEdit(PresentationOperation Operation, string? PresetId, string Label, bool Optional);
 
     private BindingEdit? _presentationBinding;
-    private PresentationDocument? _presentationBeforeEdit;
     private PresentationDocument? _renderedPresentation;
     private string? _selectedPresentationPreset;
     private bool _refreshingPresentation;
     private IReadOnlyList<PresentationDisplay> _renderedDisplays = [];
 
-    private bool Supports(string capability) =>
-        _coordinator?.Handshake?.Capabilities.Contains(capability, StringComparer.Ordinal) == true;
 
-    private void RefreshPresentationControls()
+    private PresentationDocument? _presentationEdit;
+    private PresentationDocument PresentationDraft => _presentationEdit ?? _draft.Draft.Presentation;
+
+    private void RefreshPresentationControls(ConfigDocument formal, ConfigDocument draft)
     {
-        DoubleTapChoice.Visibility = Supports("key_double_tap") ? Visibility.Visible : Visibility.Collapsed;
-        bool supported = Supports("presentation_pointer") && _draft.IsLoaded && _draft.Draft.SchemaVersion >= 6;
-        bool visible = supported && _draft.Draft.Touchpad.ExperimentalEnabled;
-        PresentationEnabled.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        PresentationEnabled.IsEnabled = !_busy;
-        if (!visible)
-        {
-            PresentationCard.Visibility = Visibility.Collapsed;
-            ClosePresentationEditor();
-            return;
-        }
-        PresentationDocument draft = _draft.Draft.Presentation;
+        PresentationDocument settings = draft.Presentation;
         _refreshingPresentation = true;
-        PresentationEnabled.IsOn = draft.Enabled;
+        PresentationEnabled.IsOn = settings.Enabled;
         _refreshingPresentation = false;
-        if (!draft.Enabled)
-        {
-            PresentationCard.Visibility = Visibility.Collapsed;
-            ClosePresentationEditor();
-            return;
-        }
+        PresentationEnabled.IsEnabled = _presentationEdit is null;
+        PresentationEdit.Visibility = Visible(_presentationEdit is null);
+        PresentationEditor.Visibility = Visible(_presentationEdit is not null);
 
+        string shortcuts = AppResources.Format("Presentation_SummaryFormat",
+            RuleRow.TriggerLabel(formal.Presentation.Start), RuleRow.TriggerLabel(formal.Presentation.Stop), formal.Presentation.Presets.Count);
         PresentationStatus? status = _coordinator?.LatestStatus?.Presentation;
-        PresentationSummary.Text = AppResources.Format("Presentation_SummaryFormat",
-            RuleRow.TriggerLabel(draft.Start), RuleRow.TriggerLabel(draft.Stop), draft.Presets.Count);
-        string message = AppResources.Get((status?.Phase, status?.Reason) switch
-        {
-            (_, "ink_capacity") => "Presentation_CapacityStatus",
-            ("pointing", _) => "Presentation_PointingStatus",
-            ("drawing", _) => "Presentation_DrawingStatus",
-            ("mouse", _) => "Presentation_MouseStatus",
-            (_, "overlay_failed" or "cursor_unavailable") => "Presentation_OverlayStatus",
-            (_, "numpad_active") => "Presentation_NumpadActive",
-            (_, "paused") => "Presentation_PausedStatus",
-            (_, "display_unavailable" or "display_changed") => "Presentation_DisplayStatus",
-            (_, "device_unavailable" or "device_removed") => "Presentation_DeviceStatus",
-            ("ready", _) => "Presentation_ReadyStatus",
-            _ => "Presentation_DisabledStatus",
-        });
-        if (_coordinator?.Connection.ControlConnected != true)
-            message = AppResources.Get("Touchpad_LastKnown") + " " + message;
-        else if (_draft.IsDirty)
-            message = AppResources.Get("Touchpad_Pending") + " " + message;
-        if (PresentationState.Text != message) PresentationState.Text = message;
-        PresentationCard.Visibility = PresentationEditor.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        if (PresentationEditor.Visibility == Visibility.Visible) RenderPresentationEditor(draft, status?.Displays ?? []);
+        PresentationSummary.Text = shortcuts;
+        PresentationState.Text = TouchpadStateText.Summary(formal.Presentation.Enabled,
+            _coordinator?.LatestStatus, TouchpadStateText.Pointer(status), _host!.Connected);
+        PointerOverviewText.Text = $"{PresentationState.Text}\n{shortcuts}";
+        if (_presentationEdit is { } local) RenderPresentationEditor(local, status?.Displays ?? []);
     }
 
     private void PresentationEnabled_Toggled(object sender, RoutedEventArgs e)
     {
-        if (!_refreshingPresentation && _draft.IsLoaded)
-        {
+        if (!_refreshingPresentation && !_busy)
             _draft.SetPresentation(_draft.Draft.Presentation with { Enabled = PresentationEnabled.IsOn });
-        }
     }
 
     private void PresentationEdit_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy || !_draft.IsLoaded || RuleEditor.Visibility == Visibility.Visible) return;
-        PresentationDocument draft = _draft.Draft.Presentation;
-        _presentationBeforeEdit = draft;
-        _selectedPresentationPreset = draft.DefaultPreset;
+        if (_busy || _presentationEdit is not null) return;
+        _presentationEdit = _draft.Draft.Presentation;
+        _selectedPresentationPreset = _presentationEdit.DefaultPreset;
         _renderedPresentation = null;
-        PresentationEditor.Visibility = Visibility.Visible;
-        RulesList.Visibility = Visibility.Collapsed;
-        RefreshPresentationControls();
-        PresentationEditor.Focus(FocusState.Programmatic);
+        Refresh();
+        PresentationPresetName.Focus(FocusState.Programmatic);
     }
 
-    private void ClosePresentationEditor()
+    private void SetPresentationEdit(PresentationDocument edited)
     {
-        if (PresentationEditor.Visibility != Visibility.Visible) return;
-        PresentationEditor.Visibility = Visibility.Collapsed;
-        RulesList.Visibility = Visibility.Visible;
-        _presentationBeforeEdit = null;
-        _renderedPresentation = null;
-        if (_presentationBinding is not null)
-        {
-            RuleEditor.Visibility = Visibility.Collapsed;
-            SetBindingEditor(null);
-            UpdateResponsiveEditor();
-        }
+        _presentationEdit = edited;
+        Refresh();
+    }
+
+    private void CommitPresentationEdit()
+    {
+        if (_presentationEdit is not { } edited) return;
+        _presentationEdit = null;
+        _draft.SetPresentation(edited with { Enabled = _draft.Draft.Presentation.Enabled });
+        Refresh();
+        PresentationEdit.Focus(FocusState.Programmatic);
     }
 
     private void PresentationDone_Click(object sender, RoutedEventArgs e)
     {
-        ClosePresentationEditor();
-        RefreshPresentationControls();
+        if (!_busy && TryReadPresentationFields()) CommitPresentationEdit();
     }
 
     private void PresentationDiscard_Click(object sender, RoutedEventArgs e)
     {
-        if (_presentationBeforeEdit is { } original && _draft.IsLoaded)
-            _draft.SetPresentation(original with { Enabled = _draft.Draft.Presentation.Enabled });
-        PresentationDone_Click(sender, e);
+        if (_busy) return;
+        _presentationEdit = null;
+        Refresh();
+        PresentationEdit.Focus(FocusState.Programmatic);
     }
 
     private void RenderPresentationEditor(PresentationDocument draft, IReadOnlyList<PresentationDisplay> displays)
@@ -156,7 +122,7 @@ public sealed partial class MainPage
             AutomationProperties.SetName(defaultPick, AppResources.Format("Presentation_DefaultFormat", preset.Name));
             defaultPick.Checked += (_, _) =>
             {
-                if (!_refreshingPresentation) _draft.SetPresentation(_draft.Draft.Presentation with { DefaultPreset = preset.Id });
+                if (!_refreshingPresentation && !_busy) SetPresentationEdit(PresentationDraft with { DefaultPreset = preset.Id });
             };
             var miniature = new Border { Width = 44, Height = 32, Child = ShapePreview(preset.Style, 30) };
             Grid.SetColumn(miniature, 1);
@@ -166,7 +132,7 @@ public sealed partial class MainPage
             {
                 _selectedPresentationPreset = preset.Id;
                 _renderedPresentation = null;
-                RefreshPresentationControls();
+                Refresh();
                 PresentationPresetName.Focus(FocusState.Programmatic);
             };
             Grid.SetColumn(select, 2);
@@ -204,26 +170,6 @@ public sealed partial class MainPage
         return button;
     }
 
-    private void OpenBindingEditor(BindingEdit slot, RuleTrigger? value)
-    {
-        if (_busy || RuleEditor.Visibility == Visibility.Visible) return;
-        SetBindingEditor(slot);
-        EditorTitle.Text = AppResources.Format("Presentation_BindingTitleFormat", slot.Label);
-        PopulateTriggerControls(value ?? new DoubleTapTrigger(KeyIdentity.Logical("A")));
-        EditorInfo.IsOpen = false;
-        RuleEditor.Visibility = Visibility.Visible;
-        UpdateResponsiveEditor();
-        TriggerTypeCombo.Focus(FocusState.Programmatic);
-    }
-
-    private void SetBindingEditor(BindingEdit? binding)
-    {
-        _presentationBinding = binding;
-        RuleIdBox.Visibility = EditorEnabled.Visibility = RuleActionFields.Visibility =
-            binding is null ? Visibility.Visible : Visibility.Collapsed;
-        RemovePresentationBindingButton.Visibility = binding?.Optional == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     private void SavePresentationBinding(RuleTrigger? trigger)
     {
         if (_presentationBinding is not { } slot) return;
@@ -243,8 +189,8 @@ public sealed partial class MainPage
             }
             return;
         }
-        PresentationDocument draft = _draft.Draft.Presentation;
-        _draft.SetPresentation(slot.Operation switch
+        PresentationDocument draft = PresentationDraft;
+        SetPresentationEdit(slot.Operation switch
         {
             PresentationOperation.Start when trigger is not null => draft with { Start = trigger },
             PresentationOperation.Stop when trigger is not null => draft with { Stop = trigger },
@@ -255,30 +201,24 @@ public sealed partial class MainPage
         });
     }
 
-    private void PresentationRemoveBinding_Click(object sender, RoutedEventArgs e)
-    {
-        SavePresentationBinding(null);
-        CancelEdit_Click(sender, e);
-    }
-
     private void PresentationAddPreset_Click(object sender, RoutedEventArgs e)
     {
-        PresentationDocument draft = _draft.Draft.Presentation;
+        PresentationDocument draft = PresentationDraft;
         if (draft.Presets.Count >= 32) return;
         var preset = new PresentationPreset(Guid.NewGuid().ToString("N"), AppResources.Get("Presentation_NewPreset"), null,
             new PointerAppearance(PointerStyle.Ring, "#FF3333", 28, 3, 5, null));
         _selectedPresentationPreset = preset.Id;
-        _draft.SetPresentation(draft with {
+        SetPresentationEdit(draft with {
             Presets = [.. draft.Presets, preset], DefaultPreset = draft.Presets.Count == 0 ? preset.Id : draft.DefaultPreset,
         });
     }
 
     private void PresentationDeletePreset_Click(object sender, RoutedEventArgs e)
     {
-        PresentationDocument draft = _draft.Draft.Presentation;
+        PresentationDocument draft = PresentationDraft;
         PresentationPreset[] remaining = draft.Presets.Where(preset => preset.Id != _selectedPresentationPreset).ToArray();
         _selectedPresentationPreset = remaining.FirstOrDefault()?.Id;
-        _draft.SetPresentation(draft with {
+        SetPresentationEdit(draft with {
             Presets = remaining,
             DefaultPreset = remaining.Any(preset => preset.Id == draft.DefaultPreset) ? draft.DefaultPreset : _selectedPresentationPreset ?? "",
         });
@@ -287,13 +227,13 @@ public sealed partial class MainPage
     private void PresentationMovePreset_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out int delta)) return;
-        PresentationDocument draft = _draft.Draft.Presentation;
+        PresentationDocument draft = PresentationDraft;
         List<PresentationPreset> order = draft.Presets.ToList();
         int from = order.FindIndex(preset => preset.Id == _selectedPresentationPreset);
         int to = from + delta;
         if (from < 0 || to < 0 || to >= order.Count) return;
         (order[from], order[to]) = (order[to], order[from]);
-        _draft.SetPresentation(draft with { Presets = order });
+        SetPresentationEdit(draft with { Presets = order });
     }
 
     private void PopulatePreset(PresentationPreset preset)
@@ -364,16 +304,26 @@ public sealed partial class MainPage
 
     private void ApplyPresetFields()
     {
-        if (_refreshingPresentation || !_draft.IsLoaded || _selectedPresentationPreset is null) return;
+        if (!_refreshingPresentation && !_busy && _presentationEdit is not null) TryReadPresentationFields();
+    }
+
+    private bool TryReadPresentationFields()
+    {
+        if (_selectedPresentationPreset is null) return true;
         if (double.IsNaN(PresentationDiameter.Value) || double.IsNaN(PresentationRingWidth.Value)
             || double.IsNaN(PresentationInkWidth.Value) || double.IsNaN(PresentationRetention.Value)
-            || PresentationShape.SelectedIndex < 0) return;
-        PresentationDocument draft = _draft.Draft.Presentation;
+            || PresentationShape.SelectedIndex < 0)
+        {
+            ShowOperation(AppResources.Get("RuleEditor_ErrorTitle"), AppResources.Get("Manager_InvalidPreset"), InfoBarSeverity.Warning);
+            return false;
+        }
+        PresentationDocument draft = PresentationDraft;
         var style = new PointerAppearance((PointerStyle)PresentationShape.SelectedIndex,
             PresentationHexColor.Text.Trim(), (uint)PresentationDiameter.Value, (uint)PresentationRingWidth.Value,
             (uint)PresentationInkWidth.Value, PresentationTimedInk.IsOn ? (uint)PresentationRetention.Value : null);
-        _draft.SetPresentation(draft with { Presets = draft.Presets.Select(preset => preset.Id == _selectedPresentationPreset
+        SetPresentationEdit(draft with { Presets = draft.Presets.Select(preset => preset.Id == _selectedPresentationPreset
             ? preset with { Name = PresentationPresetName.Text.Trim(), Style = style } : preset).ToArray() });
+        return true;
     }
 
     private void PresentationShape_Changed(object sender, SelectionChangedEventArgs e) => ApplyPresetFields();
@@ -390,27 +340,27 @@ public sealed partial class MainPage
 
     private void PresentationPreview_Changed(object sender, RoutedEventArgs e)
     {
-        if (!_refreshingPresentation && _draft.IsLoaded
-            && _draft.Draft.Presentation.Presets.FirstOrDefault(preset => preset.Id == _selectedPresentationPreset) is { } selected)
+        if (!_refreshingPresentation && !_busy && _presentationEdit is not null
+            && PresentationDraft.Presets.FirstOrDefault(preset => preset.Id == _selectedPresentationPreset) is { } selected)
             RenderLargePreview(selected.Style);
     }
 
     private void PresentationDisplay_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!_refreshingPresentation && _draft.IsLoaded && PresentationDisplayTarget.SelectedItem is LocalizedChoice<string> display)
-            _draft.SetPresentation(_draft.Draft.Presentation with { Display = display.Value == "" ? null : display.Value });
+        if (!_refreshingPresentation && !_busy && _presentationEdit is not null && PresentationDisplayTarget.SelectedItem is LocalizedChoice<string> display)
+            SetPresentationEdit(PresentationDraft with { Display = display.Value == "" ? null : display.Value });
     }
 
     private void PresentationMovement_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!_refreshingPresentation && _draft.IsLoaded && PresentationMovement.SelectedIndex >= 0)
-            _draft.SetPresentation(_draft.Draft.Presentation with { Absolute = PresentationMovement.SelectedIndex == 1 });
+        if (!_refreshingPresentation && !_busy && _presentationEdit is not null && PresentationMovement.SelectedIndex >= 0)
+            SetPresentationEdit(PresentationDraft with { Absolute = PresentationMovement.SelectedIndex == 1 });
     }
 
     private async void PresentationIdentify_Click(object sender, RoutedEventArgs e)
     {
         if (_coordinator?.Connection.ControlConnected != true) return;
-        try { await _coordinator.IdentifyDisplaysAsync(_pageLifetime.Token); }
-        catch (Exception error) { ShowMessage(AppResources.Get("Presentation_DisplayStatus"), FriendlyError(error), InfoBarSeverity.Error); }
+        try { await _coordinator.IdentifyDisplaysAsync(_host!.PageToken); }
+        catch (Exception error) { ShowOperation(AppResources.Get("Presentation_DisplayStatus"), FriendlyError(error), InfoBarSeverity.Error); }
     }
 }

@@ -22,10 +22,17 @@ internal sealed class PanelCanvasWindow : Window
     private sealed record Drag(PanelPoint Start, string? Region, PanelEdgeHandle? Edge, bool Touch, long Started);
 
     private readonly PanelHistory _history;
-    private readonly Func<PanelGeometry, string?> _save;
+    private readonly Func<PanelCanvasDraft, string?> _save;
+    private readonly Func<bool> _operationBusy;
+    private PanelLayout _original;
     private readonly Func<KeyPicker, Task> _capture;
     private readonly Func<Task> _cancelCapture;
     private readonly PanelBoard _board = new(labels: true);
+    private readonly ContentControl _editor = new()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        VerticalContentAlignment = VerticalAlignment.Stretch,
+    };
     // Keep the board's size and coordinate mapping stable as drag feedback changes.
     private readonly TextBlock _status = new()
     {
@@ -59,11 +66,13 @@ internal sealed class PanelCanvasWindow : Window
     private TextBlock? _recordingStatus;
 
     public PanelCanvasWindow(PanelLayout layout, string name, double? width, double? height,
-        Func<PanelGeometry, string?> save, Func<KeyPicker, Task> capture, Func<Task> cancelCapture)
+        Func<PanelCanvasDraft, string?> save, Func<KeyPicker, Task> capture, Func<Task> cancelCapture, Func<bool> operationBusy)
     {
+        _original = layout;
         _history = new(layout.Geometry);
         _surface = new(layout.Geometry);
         _save = save;
+        _operationBusy = operationBusy;
         _capture = capture;
         _cancelCapture = cancelCapture;
         Title = AppResources.Format("Panel_WindowTitle", name);
@@ -151,7 +160,8 @@ internal sealed class PanelCanvasWindow : Window
         {
             if (args.Key is VirtualKey.Z or VirtualKey.Y) CanvasKeyDown(root, args);
         };
-        Content = root;
+        _editor.Content = root;
+        Content = _editor;
         ShowStatus("Panel_SelectHelp");
         Refresh();
     }
@@ -564,7 +574,7 @@ internal sealed class PanelCanvasWindow : Window
 
     private ContentDialog Dialog(string title, object content, string primary) => new()
     {
-        XamlRoot = _board.XamlRoot, Title = AppResources.Get(title), Content = content,
+        Title = AppResources.Get(title), Content = content,
         PrimaryButtonText = AppResources.Get(primary), CloseButtonText = AppResources.Get("Common_Back"),
         DefaultButton = ContentDialogButton.Primary,
     };
@@ -572,13 +582,50 @@ internal sealed class PanelCanvasWindow : Window
     private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
     {
         _dialogOpen = true;
-        try { return await dialog.ShowAsync(); }
+        try
+        {
+            XamlRoot? root = await WaitForDialogRootAsync();
+            if (root is null)
+            {
+                ShowStatus("Panel_DialogUnavailable");
+                return ContentDialogResult.None;
+            }
+
+            dialog.XamlRoot = root;
+            return await dialog.ShowAsync();
+        }
         finally { _dialogOpen = false; }
+    }
+
+    private async Task<XamlRoot?> WaitForDialogRootAsync()
+    {
+        if (_editor.XamlRoot is { } root) return root;
+
+        // A canvas may be asked to close before its first layout pass.
+        var loaded = new TaskCompletionSource<XamlRoot>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _editor.Loaded += OnLoaded;
+        try
+        {
+            return await loaded.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+        finally
+        {
+            _editor.Loaded -= OnLoaded;
+        }
+
+        void OnLoaded(object sender, RoutedEventArgs args)
+        {
+            if (_editor.XamlRoot is { } ready) loaded.TrySetResult(ready);
+        }
     }
 
     private bool TrySave()
     {
-        if (_save(Geometry) is { } error)
+        if (_save(PendingDraft) is { } error)
         {
             ShowStatus(error);
             return false;
@@ -587,33 +634,65 @@ internal sealed class PanelCanvasWindow : Window
         return true;
     }
 
+    internal enum CloseChoice { Clean, Save, Discard, Cancel }
+    internal bool HasLocalEdits => _dialogOpen || !PanelGeometryEditor.ContentEquals(_original.Geometry, Geometry);
+    internal PanelCanvasDraft PendingDraft => new(_original, Geometry);
+
+    internal void SetClosePlanning(bool planning)
+    {
+        if (planning) CancelDrag();
+        _editor.IsEnabled = !planning;
+    }
+
+    internal void MarkStaged() => _original = _original with { Geometry = Geometry };
+
+    internal void ShowSaveError(string error)
+    {
+        BringForward();
+        ShowStatus(error);
+    }
+
     private async void WindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_allowClose) return;
         args.Cancel = true;
-        await ConfirmCloseAsync();
+        if (_operationBusy())
+        {
+            ShowStatus("Panel_SaveBusy");
+            return;
+        }
+        switch (await AskCloseAsync())
+        {
+            case CloseChoice.Save: TrySave(); break;
+            case CloseChoice.Clean or CloseChoice.Discard:
+                if (!_operationBusy()) CloseImmediately();
+                else ShowStatus("Panel_SaveBusy");
+                break;
+        }
     }
 
-    public async Task<bool> ConfirmCloseAsync()
+    internal async Task<CloseChoice> AskCloseAsync()
     {
-        if (_closing || _dialogOpen) { BringForward(); return false; }
-        if (!_history.IsDirty) { CloseImmediately(); return true; }
+        if (_closing || _dialogOpen) { BringForward(); return CloseChoice.Cancel; }
+        if (!HasLocalEdits) return CloseChoice.Clean;
         _closing = true;
         try
         {
             BringForward();
-            var dialog = Dialog("Panel_CloseTitle", AppResources.Get("Panel_CloseMessage"), "Panel_SaveDraft");
-            dialog.SecondaryButtonText = AppResources.Get("Panel_Discard");
-            dialog.CloseButtonText = AppResources.Get("Panel_Continue");
-            switch (await ShowDialogAsync(dialog))
+            var dialog = Dialog("Panel_CloseTitle", AppResources.Get("Panel_CloseMessage"), "Manager_SaveAndContinue");
+            dialog.SecondaryButtonText = AppResources.Get("Manager_DiscardAndContinue");
+            dialog.CloseButtonText = AppResources.Get("Manager_CancelClose");
+            return await ShowDialogAsync(dialog) switch
             {
-                case ContentDialogResult.Primary: return TrySave();
-                case ContentDialogResult.Secondary: CloseImmediately(); return true;
-                default: return false;
-            }
+                ContentDialogResult.Primary => CloseChoice.Save,
+                ContentDialogResult.Secondary => CloseChoice.Discard,
+                _ => CloseChoice.Cancel,
+            };
         }
         finally { _closing = false; }
     }
+
+    internal void ClosePrepared() => CloseImmediately();
 
     private void CloseImmediately()
     {

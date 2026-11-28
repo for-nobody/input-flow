@@ -4,12 +4,17 @@
 >
 > 最后更新：2026-11-29（Australia/Brisbane）
 >
-> 归档前代码基线：`main`（`f8bcca7`）
+> 迁移开工基线：`main`（`979c387`），任务参考代码 `f8bcca7`
 
 ## 当前结论
 
-**等待新的任务卡。** 本轮文档整理已完成，`docs/tasks/` 文件数为零。触控板 Stage 1～6、规则页滚动与
-托盘修复，以及一次性的 RC-01 实施工作均已归档。旧路径与新位置见[归档索引](../archive/README.md)。
+**当前任务为触控板子系统迁移。** 主窗口已接入独立触控板页和 Manager，两个窗口共用草稿、Agent 连接和
+正式保存流程。联合构建、双语原生窗口冒烟、真实 IPC 契约和隔离 WinUI 窗口集成通过。现场验证了实体
+触控板轻触及两种锁屏恢复后的首次双击 F9。中英文实窗通过关闭对话框、画布返回焦点和窄窗复验。
+[任务卡](../tasks/TOUCHPAD_SUBSYSTEM_MIGRATION.md) · [执行记录](../records/TOUCHPAD_SUBSYSTEM_MIGRATION.md)
+
+触控板 Stage 1～6、规则页滚动与托盘修复，以及 RC-01 实施工作均已归档。
+[归档索引](../archive/README.md)
 
 `v0.9.0` 已于 2026-10-11 作为 Windows x64 GitHub Pre-release 发布，tag 指向 `c18a0a8`。
 最终候选通过双语 Settings、UI Automation、Narrator、缩放、配置和物理输入 smoke，公开附件下载回读的
@@ -48,5 +53,6 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-下一项是触控板子系统迁移。新任务卡进入 `docs/tasks/` 后再更新当前执行入口。防误触排在子系统迁移之后。
-[触控板后续规划](../planning/PROJECT_PLAN.md#25-触控板后续方向)
+按[迁移执行记录](../records/TOUCHPAD_SUBSYSTEM_MIGRATION.md)补测辅助技术、兼容与重连场景，以及
+触控点击、激光笔和快捷键录制。
+防误触排在子系统迁移之后。[触控板后续规划](../planning/PROJECT_PLAN.md#25-触控板后续方向)

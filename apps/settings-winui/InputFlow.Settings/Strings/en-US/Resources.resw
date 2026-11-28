@@ -38,12 +38,12 @@
   <data name="CancelCaptureButton.Content" xml:space="preserve"><value>Cancel (Esc)</value></data>
   <data name="CancelCaptureButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel input capture</value></data>
   <data name="RulesPageTitle.Text" xml:space="preserve"><value>Rules</value></data>
-  <data name="RulesPageDescription.Text" xml:space="preserve"><value>Create keyboard and mouse triggers with key-chord actions. Changes remain in a local draft until saved.</value></data>
+  <data name="RulesPageDescription.Text" xml:space="preserve"><value>Edit input rules. Apply all changes saves rules, touchpad changes, and other settings in the shared draft.</value></data>
   <data name="DirtyText.Text" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="AddRuleButton.Label" xml:space="preserve"><value>New</value></data>
   <data name="AddRuleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Create a new rule</value></data>
-  <data name="SaveButton.Label" xml:space="preserve"><value>Validate and save</value></data>
-  <data name="SaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Validate and save the draft</value></data>
+  <data name="SaveButton.Label" xml:space="preserve"><value>Apply all changes</value></data>
+  <data name="SaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Apply all changes</value></data>
   <data name="ReloadButton.Label" xml:space="preserve"><value>Reload</value></data>
   <data name="ReloadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Reload the formal configuration</value></data>
   <data name="PauseButton.Label" xml:space="preserve"><value>Pause</value></data>
@@ -422,7 +422,7 @@
   <data name="PresentationEnabled.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="PresentationEnabled.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="PresentationEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Enable presentation pointer</value></data>
-  <data name="PresentationDoneButton.Content" xml:space="preserve"><value>Done</value></data>
+  <data name="PresentationDoneButton.Content" xml:space="preserve"><value>Save to draft</value></data>
   <data name="PresentationDiscardButton.Content" xml:space="preserve"><value>Discard editor changes</value></data>
   <data name="PresentationBindingsTitle.Text" xml:space="preserve"><value>Session shortcuts</value></data>
   <data name="PresentationPresetsTitle.Text" xml:space="preserve"><value>Style presets</value></data>
@@ -586,6 +586,7 @@
   <data name="Panel_RecordingKey" xml:space="preserve"><value>Press a key to record it, or press Esc to cancel.</value></data>
   <data name="Panel_CloseTitle" xml:space="preserve"><value>Close canvas</value></data>
   <data name="Panel_CloseMessage" xml:space="preserve"><value>The canvas has changes. Save them to the draft before closing?</value></data>
+  <data name="Panel_DialogUnavailable" xml:space="preserve"><value>Wait for the canvas to open, then try again. Your edits are still here.</value></data>
   <data name="Panel_Discard" xml:space="preserve"><value>Discard changes</value></data>
   <data name="Panel_Continue" xml:space="preserve"><value>Continue editing</value></data>
   <data name="Panel_InvalidGeometry" xml:space="preserve"><value>The board exceeds its geometry limits.</value></data>
@@ -598,7 +599,7 @@
   <data name="Panel_InvalidEdgeMove" xml:space="preserve"><value>This edge movement cannot keep both adjoining outlines valid.</value></data>
   <data name="Panel_LayoutRemoved" xml:space="preserve"><value>This preset was deleted in the main draft. The canvas still holds your edits.</value></data>
   <data name="Panel_LayoutConflict" xml:space="preserve"><value>The same layout changed in the main draft. The canvas still holds your edits.</value></data>
-  <data name="Panel_SaveBusy" xml:space="preserve"><value>Your canvas edits are still here. Save to draft again when the main window finishes its operation.</value></data>
+  <data name="Panel_SaveBusy" xml:space="preserve"><value>Your canvas edits are still here. Try saving to draft again when the current operation finishes.</value></data>
   <data name="Panel_Active" xml:space="preserve"><value>Panel active. Use the exit shortcut or Esc to stop.</value></data>
   <data name="Panel_Ready" xml:space="preserve"><value>Panel ready. Use the entry shortcut to start.</value></data>
   <data name="Panel_NativeTap" xml:space="preserve"><value>Turn off Windows single-finger tap-to-click before using panel output.</value></data>
@@ -615,4 +616,52 @@
   <data name="Panel_DeviceUnavailable" xml:space="preserve"><value>The panel requires a compatible Precision Touchpad with observable button state.</value></data>
   <data name="Panel_Paused" xml:space="preserve"><value>Resume the Agent to use the panel.</value></data>
   <data name="Panel_RecordingMode" xml:space="preserve"><value>Finish shortcut recording before starting the panel.</value></data>
+  <data name="TouchpadNavigation.Content" xml:space="preserve"><value>Touchpad</value></data>
+  <data name="TouchpadNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Touchpad</value></data>
+  <data name="TouchpadPageTitle.Text" xml:space="preserve"><value>Touchpad</value></data>
+  <data name="OpenTouchpadManager.Content" xml:space="preserve"><value>Open Touchpad Manager</value></data>
+  <data name="OpenTouchpadManager.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open Touchpad Manager</value></data>
+  <data name="ApplyAllButton.Content" xml:space="preserve"><value>Apply all changes</value></data>
+  <data name="ApplyAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Apply all changes</value></data>
+  <data name="ApplyAllScope.Text" xml:space="preserve"><value>Applies rules, touchpad changes, and other settings already in the shared draft.</value></data>
+  <data name="ApplyAll_Busy" xml:space="preserve"><value>Operation in progress</value></data>
+  <data name="ApplyAll_Saving" xml:space="preserve"><value>Validating and applying the shared draft…</value></data>
+  <data name="ApplyAll_FinishCapture" xml:space="preserve"><value>Finish or cancel input capture in its window before applying changes.</value></data>
+  <data name="ApplyAll_LocalTitle" xml:space="preserve"><value>Finish the open editor before applying</value></data>
+  <data name="ApplyAll_LocalEdits" xml:space="preserve"><value>Save local edits to the shared draft or discard them before continuing. Check any open rule editor, shortcut editor, pointer preset editor or canvas.</value></data>
+  <data name="Manager_WindowTitle" xml:space="preserve"><value>InputFlow Touchpad Manager</value></data>
+  <data name="ManagerNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Touchpad Manager navigation</value></data>
+  <data name="ManagerOverviewTitle.Text" xml:space="preserve"><value>Overview</value></data>
+  <data name="ManagerOverviewNavigation.Content" xml:space="preserve"><value>Overview</value></data>
+  <data name="ManagerOverviewNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Overview</value></data>
+  <data name="ManagerClickNavigation.Content" xml:space="preserve"><value>Touch Click</value></data>
+  <data name="ManagerClickNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Touch Click</value></data>
+  <data name="ManagerClickLink.Content" xml:space="preserve"><value>Touch Click</value></data>
+  <data name="ManagerPointerNavigation.Content" xml:space="preserve"><value>Presentation pointer</value></data>
+  <data name="ManagerPointerNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Presentation pointer</value></data>
+  <data name="ManagerPointerLink.Content" xml:space="preserve"><value>Presentation pointer</value></data>
+  <data name="ManagerPanelNavigation.Content" xml:space="preserve"><value>Virtual operation panel</value></data>
+  <data name="ManagerPanelNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Virtual operation panel</value></data>
+  <data name="ManagerPanelLink.Content" xml:space="preserve"><value>Virtual operation panel</value></data>
+  <data name="ManagerPresetList.Header" xml:space="preserve"><value>Layouts</value></data>
+  <data name="ManagerPresetList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Panel layouts</value></data>
+  <data name="PanelSaveDraftButton.Content" xml:space="preserve"><value>Save to draft</value></data>
+  <data name="BindingCancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Manager_ExperimentOn" xml:space="preserve"><value>Touchpad support is enabled.</value></data>
+  <data name="Manager_LastKnownStatus" xml:space="preserve"><value>Agent disconnected. Showing the last known state.</value></data>
+  <data name="Manager_Unsupported" xml:space="preserve"><value>This Agent and configuration do not expose touchpad support.</value></data>
+  <data name="Manager_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Manager_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Manager_Unavailable" xml:space="preserve"><value>Touchpad support is unavailable in the current Agent configuration.</value></data>
+  <data name="Manager_ActiveLayout" xml:space="preserve"><value>{0} Active layout: {1}</value></data>
+  <data name="Manager_PanelOverview" xml:space="preserve"><value>{0} Entry shortcut: {1}</value></data>
+  <data name="Manager_CloseBusy" xml:space="preserve"><value>Wait for the current operation before closing the window.</value></data>
+  <data name="Manager_CloseTitle" xml:space="preserve"><value>Close Touchpad Manager</value></data>
+  <data name="Manager_CloseMessage" xml:space="preserve"><value>The open editor contains local changes. Save them to the shared draft or discard them before closing.</value></data>
+  <data name="Manager_SaveAndContinue" xml:space="preserve"><value>Save to draft and continue</value></data>
+  <data name="Manager_DiscardAndContinue" xml:space="preserve"><value>Discard edits and continue</value></data>
+  <data name="Manager_CancelClose" xml:space="preserve"><value>Cancel closing</value></data>
+  <data name="Manager_FinishDialog" xml:space="preserve"><value>Finish or cancel the open dialog before closing.</value></data>
+  <data name="Manager_InvalidPreset" xml:space="preserve"><value>Check the preset fields before saving to the shared draft.</value></data>
+  <data name="Manager_OperationInProgress" xml:space="preserve"><value>Shared operation in progress…</value></data>
 </root>

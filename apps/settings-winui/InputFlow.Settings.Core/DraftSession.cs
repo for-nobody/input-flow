@@ -1,5 +1,7 @@
 namespace InputFlow.Settings.Core;
 
+public sealed record PanelCanvasDraft(PanelLayout Original, PanelGeometry Geometry);
+
 public sealed class DraftSession
 {
     private ConfigDocument? _formalSnapshot;
@@ -10,6 +12,19 @@ public sealed class DraftSession
     public bool IsLoaded => _formalSnapshot is not null && _draft is not null;
 
     public bool IsDirty => IsLoaded && !ConfigCodec.DeepEquals(_formalSnapshot!, _draft!);
+
+    // All Settings windows use the same dispatcher and reserve the operation
+    // before awaiting a dialog, an Agent reply or a readback.
+    public bool OperationInProgress { get; private set; }
+
+    public bool TryBeginOperation()
+    {
+        if (OperationInProgress) return false;
+        OperationInProgress = true;
+        return true;
+    }
+
+    public void EndOperation() => OperationInProgress = false;
 
     public ConfigDocument FormalSnapshot => _formalSnapshot?.DeepCopy()
         ?? throw new InvalidOperationException("No formal configuration has been loaded");
@@ -126,16 +141,31 @@ public sealed class DraftSession
         }
     }
 
-    public string? SavePanelCanvas(PanelLayout original, PanelGeometry geometry, bool isBusy)
+    public string? SavePanelCanvas(PanelLayout original, PanelGeometry geometry, bool isBusy) =>
+        SavePanelCanvases([new(original, geometry)], isBusy, out _);
+
+    public string? SavePanelCanvases(
+        IReadOnlyList<PanelCanvasDraft> edits, bool isBusy, out string? failedLayout)
     {
+        failedLayout = null;
         if (isBusy) return "Panel_SaveBusy";
-        if (PanelGeometryEditor.Validate(geometry) is { } error) return error;
-        if (_draft is not { SchemaVersion: >= 8, Numpad.Panel: { } panel }
-            || panel.Layouts.FirstOrDefault(layout => layout.Id == original.Id) is not { } target)
-            return "Panel_LayoutRemoved";
-        if (!PanelGeometryEditor.ContentEquals(original.Geometry, target.Geometry)) return "Panel_LayoutConflict";
-        if (!PanelGeometryEditor.ContentEquals(target.Geometry, geometry))
-            SetNumpad(_draft.Numpad with { Panel = panel.Replace(target with { Geometry = geometry }) });
+        if (edits.Count == 0) return null;
+
+        VirtualPanelDocument? panel = _draft is { SchemaVersion: >= 8 } ? _draft.Numpad.Panel : null;
+        VirtualPanelDocument? initial = panel;
+        foreach (PanelCanvasDraft edit in edits)
+        {
+            failedLayout = edit.Original.Id;
+            if (PanelGeometryEditor.Validate(edit.Geometry) is { } error) return error;
+            if (panel is null || panel.Layouts.FirstOrDefault(layout => layout.Id == edit.Original.Id) is not { } target)
+                return "Panel_LayoutRemoved";
+            if (!PanelGeometryEditor.ContentEquals(edit.Original.Geometry, target.Geometry))
+                return "Panel_LayoutConflict";
+            if (!PanelGeometryEditor.ContentEquals(target.Geometry, edit.Geometry))
+                panel = panel.Replace(target with { Geometry = edit.Geometry });
+        }
+        failedLayout = null;
+        if (panel != initial) SetNumpad(_draft!.Numpad with { Panel = panel });
         return null;
     }
 

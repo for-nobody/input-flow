@@ -265,6 +265,30 @@ await RunAsync("save validates, applies, and reads back", async () =>
 
 await RunAsync("canvas draft survives an in-flight successful formal save", () => CanvasSaveRaceAsync(true));
 await RunAsync("canvas draft survives an in-flight failed formal save", () => CanvasSaveRaceAsync(false));
+Run("multi-canvas close validates every draft before merging any", () =>
+{
+    ConfigDocument baseline = ParseFixture(root, "v8-panel-diagonal.json");
+    VirtualPanelDocument panel = baseline.Numpad.Panel!;
+    PanelLayout first = panel.Layouts.Single();
+    PanelLayout second = first.Copy("Second layout");
+    var draft = new DraftSession();
+    draft.Load(baseline with { Numpad = baseline.Numpad with { Panel = panel.Add(second) } });
+    PanelGeometry firstEdit = first.Geometry with { Gap = new(.012, .012) };
+    PanelGeometry secondEdit = second.Geometry with { Gap = new(.02, .02) };
+    Assert(draft.TryBeginOperation() && !draft.TryBeginOperation(), "closing must reserve the shared workspace");
+    string? error = draft.SavePanelCanvases([new(first, firstEdit), new(second with { Id = "missing" }, secondEdit)],
+        isBusy: false, out string? failedLayout);
+    Assert(error == "Panel_LayoutRemoved" && failedLayout == "missing" && !draft.IsDirty,
+        "a failed second canvas must leave the first write uncommitted");
+    error = draft.SavePanelCanvases([new(first, firstEdit), new(second, secondEdit)], isBusy: false, out failedLayout);
+    draft.EndOperation();
+    Assert(error is null && failedLayout is null && draft.IsDirty, "retrying must merge both edits");
+    VirtualPanelDocument merged = draft.Draft.Numpad.Panel!;
+    Assert(PanelGeometryEditor.ContentEquals(merged.Layouts[0].Geometry, firstEdit) &&
+        PanelGeometryEditor.ContentEquals(merged.Layouts[1].Geometry, secondEdit),
+        "both geometry changes must be available in the shared draft after closing");
+    Assert(!draft.OperationInProgress, "the next window must be able to apply the merged draft");
+});
 
 await RunAsync("external change requires an explicit overwrite decision", async () =>
 {
@@ -538,13 +562,16 @@ async Task CanvasSaveRaceAsync(bool succeeds)
     if (!succeeds)
         gateway.ValidationResponse = Json(new { valid = false, errors = new[] { "controlled failure" } });
     var service = new ConfigSaveService(gateway);
+    Assert(draft.TryBeginOperation(), "first window must reserve the workspace before freezing the draft");
     Task<SaveResult> first = service.SaveAsync(draft.Draft, draft.FormalSnapshot, false);
     ConfigDocument frozen = await snapshotTaken.Task.WaitAsync(TimeSpan.FromSeconds(5));
     string? duringSave;
     bool canvasReachedMainDraft;
     try
     {
-        duringSave = draft.SavePanelCanvas(original, moved, isBusy: true);
+        Assert(!draft.TryBeginOperation() && gateway.ValidateCalls == 1,
+            "a simultaneous apply from another window must not dispatch");
+        duringSave = draft.SavePanelCanvas(original, moved, isBusy: draft.OperationInProgress);
         canvasReachedMainDraft = PanelGeometryEditor.ContentEquals(draft.Draft.Numpad.Panel!.Layouts[0].Geometry, moved);
     }
     finally
@@ -553,6 +580,7 @@ async Task CanvasSaveRaceAsync(bool succeeds)
     }
     SaveResult result = await first.WaitAsync(TimeSpan.FromSeconds(5));
     if (result.IsApplied) draft.AcceptSaved(result.ConfirmedFormal!);
+    draft.EndOperation();
     Assert(duringSave == "Panel_SaveBusy" && !canvasReachedMainDraft,
         $"in-flight canvas submission returned {duringSave ?? "success"} and reached main draft: {canvasReachedMainDraft}");
     Assert(PanelGeometryEditor.ContentEquals(frozen.Numpad.Panel!.Layouts[0].Geometry, original.Geometry)

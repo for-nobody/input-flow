@@ -44,6 +44,22 @@ After saving, hold the activation key and move the mouse. Pointer movement alway
 trigger at most once and rearms after release. A failed, released, or timed-out candidate replays the withheld
 activation key on a best-effort basis.
 
+## Touchpad Manager (development builds)
+
+1. Select **Touchpad** in the main window. Turn on **Touchpad support (experimental)** and choose **Apply all changes**.
+2. After Settings reads back the applied configuration, choose **Open Touchpad Manager**. Use **Overview** to check
+   status or open **Touch Click**, **Presentation pointer**, or **Virtual operation panel**. The connected Agent
+   determines which pages and layout editors are available.
+3. Choose **Save to draft** to confirm a shortcut, pointer preset edit, or canvas edit. The canvas returns to its
+   layout in the Manager and updates the preview. **Apply all changes** in either window submits confirmed rules,
+   touchpad changes, and other settings together.
+4. When closing the Manager or turning off touchpad support, choose to keep each open edit in the draft, discard
+   it, or cancel closing. The Agent adopts the changed switch after you apply. Turning support back on makes
+   your saved layouts, styles, and bindings available again.
+
+When disconnected, Settings labels cached information as last known. Reconnect to review the Agent's current
+configuration before applying your draft.
+
 ## Pause, close, and exit
 
 - `F12`: emergency pause or resume.

@@ -19,6 +19,7 @@ public sealed partial class MainPage : Page
     private static readonly Version SettingsVersion =
         Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 9, 0);
     private readonly DraftSession _draft = new();
+    private readonly RuleTriggerFields _triggerFields;
     private readonly List<KeyPicker> _actionPickers = [];
     private readonly CancellationTokenSource _pageLifetime = new();
     private readonly CaptureUiIntentTracker _captureIntent = new();
@@ -27,9 +28,11 @@ public sealed partial class MainPage : Page
     private string _connectionMessage = string.Empty;
     private string? _editingOriginalId;
     private bool _refreshingRules;
-    private bool _busy;
+    private bool _busy => _draft.OperationInProgress;
     private KeyPicker? _captureKeyTarget;
-    private bool _captureMouseTarget;
+    private Action<string>? _captureMouseTarget;
+    private bool _captureFromManager;
+    private Task? _startingCapture;
     private CancellationTokenSource? _captureCountdown;
     private DispatcherTimer? _directionPreviewTimer;
     private Stopwatch? _directionPreviewClock;
@@ -53,6 +56,8 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         InitializeComponent();
+        _triggerFields = new(TriggerTypeCombo, PrimaryKeyPicker, SecondaryKeyPicker, MouseButtonCombo,
+            TimeoutBox, DirectionCombo, DirectionDistanceBox, DirectionDurationBox, DirectionToleranceBox);
         Language = AppResources.CurrentLanguageTag;
         MouseButtonCombo.ItemsSource = InputCatalog.MouseButtons
             .Select(value => new LocalizedChoice<string>(value, MouseButtonLabel(value)))
@@ -80,10 +85,6 @@ public sealed partial class MainPage : Page
     internal string LocalizationSmokeTouchpadName =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(TouchpadExperimentEnabled);
 
-    internal string LocalizationSmokeTouchClickOff => TouchClickEnabled.OffContent?.ToString() ?? string.Empty;
-
-    internal string LocalizationSmokePresentationName => AutomationProperties.GetName(PresentationEnabled);
-
     internal string LocalizationSmokeNavigationName =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(RootNavigation);
 
@@ -95,65 +96,6 @@ public sealed partial class MainPage : Page
         _coordinator.ConnectionChanged += Coordinator_ConnectionChanged;
         _coordinator.AuthorityChanged += Coordinator_AuthorityChanged;
         _coordinator.CaptureCompleted += Coordinator_CaptureCompleted;
-    }
-
-    public async Task<bool> PrepareToCloseAsync()
-    {
-        await CancelCaptureBestEffortAsync().ConfigureAwait(true);
-        if (!await ClosePanelEditorsAsync()) return false;
-        if (!HasUnsavedChanges)
-        {
-            return true;
-        }
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = AppResources.Get("CloseDialog_Title"),
-            Content = AppResources.Get("CloseDialog_Message"),
-            PrimaryButtonText = AppResources.Get("CloseDialog_SaveAndExit"),
-            SecondaryButtonText = AppResources.Get("CloseDialog_ExitWithoutSaving"),
-            CloseButtonText = AppResources.Get("Common_Back"),
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        ContentDialogResult choice = await dialog.ShowAsync();
-        if (choice == ContentDialogResult.Secondary)
-        {
-            return true;
-        }
-
-        if (choice != ContentDialogResult.Primary)
-        {
-            return false;
-        }
-
-        if (RuleEditor.Visibility == Visibility.Visible)
-        {
-            if (_presentationBinding is not null)
-            {
-                if (!TryBuildTrigger(out RuleTrigger? binding, out string? error))
-                {
-                    ShowEditorError(error ?? AppResources.Get("RuleEditor_CannotCommit"));
-                    return false;
-                }
-                SavePresentationBinding(binding);
-                SetBindingEditor(null);
-            }
-            else
-            {
-                if (!TryBuildEditedRule(out RuleDocument? rule, out string? error))
-                {
-                    ShowEditorError(error ?? AppResources.Get("RuleEditor_CannotCommit"));
-                    return false;
-                }
-                _draft.UpsertRule(rule!, _editingOriginalId);
-            }
-            RuleEditor.Visibility = Visibility.Collapsed;
-            UpdateResponsiveEditor();
-        }
-
-        SaveResult? result = await SaveDraftAsync(overwriteExternalChanges: false);
-        return result?.IsApplied == true;
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -213,7 +155,7 @@ public sealed partial class MainPage : Page
             AgentConnectionKind.Connecting or AgentConnectionKind.EventStreamReconnecting => InfoBarSeverity.Warning,
             _ => InfoBarSeverity.Error,
         };
-        SaveButton.IsEnabled = snapshot.ControlConnected && !_busy;
+        SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = snapshot.ControlConnected && !_busy;
         PauseButton.IsEnabled = snapshot.ControlConnected && !_busy;
         UpdateShortWindowLayout();
         RefreshTouchpadControls();
@@ -222,19 +164,20 @@ public sealed partial class MainPage : Page
     private void ApplyAuthoritySnapshot()
     {
         UpdateVersionText();
-        if (_coordinator?.LatestConfig is ConfigDocument formal)
+        if (!_busy && _coordinator?.LatestConfig is ConfigDocument formal)
         {
             if (!_draft.IsLoaded)
             {
                 _draft.Load(formal);
                 EmergencyKeyPicker.SetIdentity(formal.EmergencyBypassKey);
             }
-            else if (!_draft.IsDirty && !ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal))
+            else if (!_draft.IsDirty && RuleEditor.Visibility != Visibility.Visible && _manager?.Page.HasLocalEdits != true
+                && !ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal))
             {
                 _draft.Load(formal);
                 EmergencyKeyPicker.SetIdentity(formal.EmergencyBypassKey);
             }
-            else if (_draft.IsDirty && !ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal))
+            else if (!ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal))
             {
                 ShowMessage(
                     AppResources.Get("Authority_ChangedTitle"),
@@ -296,7 +239,7 @@ public sealed partial class MainPage : Page
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            DirtyText.Visibility = _draft.IsDirty ? Visibility.Visible : Visibility.Collapsed;
+            DirtyText.Visibility = SettingsDraftStatus.Visibility = Visible(_draft.IsDirty);
             RefreshRuleList();
             if (_draft.IsLoaded)
             {
@@ -305,75 +248,6 @@ public sealed partial class MainPage : Page
             RefreshTouchpadControls();
         });
     }
-
-    private void RefreshTouchpadControls()
-    {
-        RefreshPresentationControls();
-        RefreshNumpadControls();
-        ConfigDocument? confirmed = _coordinator?.LatestConfig;
-        bool supported = _coordinator?.Handshake?.Capabilities.Contains("touch_click", StringComparer.Ordinal) == true
-            && _draft.IsLoaded
-            && confirmed?.SchemaVersion >= 5
-            && _draft.Draft.SchemaVersion >= 5;
-        TouchpadExperimentSection.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
-        if (!supported)
-        {
-            TouchClickSection.Visibility = Visibility.Collapsed;
-            _touchpadStatusTimer.Stop();
-            return;
-        }
-
-        TouchpadDocument formal = confirmed!.Touchpad;
-        TouchpadDocument draft = _draft.Draft.Touchpad;
-        bool connected = _coordinator!.Connection.ControlConnected;
-        _refreshingTouchpad = true;
-        TouchClickSection.Visibility = formal.ExperimentalEnabled && draft.ExperimentalEnabled
-            ? Visibility.Visible : Visibility.Collapsed;
-        TouchpadExperimentEnabled.IsOn = draft.ExperimentalEnabled;
-        TouchClickEnabled.IsOn = draft.ClickEnabled;
-        TouchShort.Value = draft.ShortMilliseconds;
-        TouchHold.Value = draft.HoldMilliseconds;
-        TouchMovement.Value = draft.MovementMillimeters;
-        TouchpadSaveButton.IsEnabled = connected && !_busy && _draft.IsDirty;
-        TouchpadExperimentEnabled.IsEnabled = !_busy;
-        TouchClickEnabled.IsEnabled = !_busy;
-        TouchShort.IsEnabled = TouchHold.IsEnabled = TouchMovement.IsEnabled = !_busy;
-        _refreshingTouchpad = false;
-
-        string status = TouchpadStatusText(_coordinator.LatestStatus?.Touchpad);
-        string pending = formal != draft ? AppResources.Get("Touchpad_Pending") + " " : string.Empty;
-        string disconnected = !connected ? AppResources.Get("Touchpad_LastKnown") + " " : string.Empty;
-        TouchpadExperimentStatus.Text = TouchClickStatus.Text = pending + disconnected + status;
-        if (connected && (formal.ExperimentalEnabled || PresentationCard.Visibility == Visibility.Visible))
-        {
-            _touchpadStatusTimer.Start();
-        }
-        else
-        {
-            _touchpadStatusTimer.Stop();
-        }
-    }
-
-    private static string TouchpadStatusText(TouchpadStatus? status) => AppResources.Get(status?.Reason switch
-    {
-        "disabled" => "Touchpad_Disabled",
-        "rule_disabled" => "Touchpad_RuleDisabled",
-        "ready" => "Touchpad_Ready",
-        "paused" => "Touchpad_Paused",
-        "presentation_active" => "Touchpad_PresentationActive",
-        "numpad_active" => "Touchpad_NumpadActive",
-        "recording" => "Touchpad_Recording",
-        "observe_only" => "Touchpad_ObserveOnly",
-        "native_tap_enabled" => "Touchpad_NativeTap",
-        "device_unavailable" => "Touchpad_NoDevice",
-        "device_read_only" => "Touchpad_ReadOnlyDevice",
-        "registration_failed" or "session_notifications_unavailable" => "Touchpad_WindowsUnavailable",
-        "config_pending" => "Touchpad_ConfigPending",
-        "recovery_waiting" => "Touchpad_RecoveryWaiting",
-        "output_fault" => "Touchpad_OutputFault",
-        "session_inactive" => "Touchpad_SessionInactive",
-        _ => "Touchpad_StatusUnknown",
-    });
 
     private async void TouchpadStatusTimer_Tick(object? sender, object e)
     {
@@ -398,33 +272,12 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private void TouchpadExperimentEnabled_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (!_refreshingTouchpad && _draft.IsLoaded)
-            _draft.SetTouchpad(_draft.Draft.Touchpad with { ExperimentalEnabled = TouchpadExperimentEnabled.IsOn });
-    }
+    private async void RetryConnection_Click(object sender, RoutedEventArgs e) => await RetryConnectionAsync();
 
-    private void TouchClickEnabled_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (!_refreshingTouchpad && _draft.IsLoaded)
-            _draft.SetTouchpad(_draft.Draft.Touchpad with { ClickEnabled = TouchClickEnabled.IsOn });
-    }
-
-    private void TouchParameter_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
-    {
-        if (_refreshingTouchpad || !_draft.IsLoaded || !double.IsFinite(args.NewValue)) return;
-        TouchpadDocument current = _draft.Draft.Touchpad;
-        _draft.SetTouchpad(sender == TouchShort
-            ? current with { ShortMilliseconds = (ulong)Math.Round(args.NewValue) }
-            : sender == TouchHold
-                ? current with { HoldMilliseconds = (ulong)Math.Round(args.NewValue) }
-                : current with { MovementMillimeters = args.NewValue });
-    }
-
-    private async void RetryConnection_Click(object sender, RoutedEventArgs e)
+    internal async Task RetryConnectionAsync()
     {
         if (_coordinator is null || _busy) return;
-        SetBusy(true);
+        if (!TryBeginOperation()) return;
         try
         {
             await _coordinator.ReconnectAsync(_pageLifetime.Token);
@@ -435,30 +288,35 @@ public sealed partial class MainPage : Page
         }
         finally
         {
-            SetBusy(false);
+            EndOperation();
         }
     }
 
     private async void Reload_Click(object sender, RoutedEventArgs e)
     {
         if (_coordinator is null || _busy) return;
-        if (_draft.IsDirty)
+        if (RuleEditor.Visibility == Visibility.Visible || _manager?.Page.HasLocalEdits == true || IsCapturing)
         {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = AppResources.Get("ReloadDialog_Title"),
-                Content = AppResources.Get("ReloadDialog_Message"),
-                PrimaryButtonText = AppResources.Get("ReloadDialog_DiscardAndReload"),
-                CloseButtonText = AppResources.Get("Common_Cancel"),
-                DefaultButton = ContentDialogButton.Close,
-            };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            ShowMessage(AppResources.Get("ApplyAll_LocalTitle"), AppResources.Get("ApplyAll_LocalEdits"), InfoBarSeverity.Warning);
+            return;
         }
-
-        SetBusy(true);
+        if (!TryBeginOperation()) return;
         try
         {
+            if (_draft.IsDirty)
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = AppResources.Get("ReloadDialog_Title"),
+                    Content = AppResources.Get("ReloadDialog_Message"),
+                    PrimaryButtonText = AppResources.Get("ReloadDialog_DiscardAndReload"),
+                    CloseButtonText = AppResources.Get("Common_Cancel"),
+                    DefaultButton = ContentDialogButton.Close,
+                };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            }
+
             ConfigDocument formal = await _coordinator.GetConfigAsync(_pageLifetime.Token);
             await _coordinator.GetStatusAsync(_pageLifetime.Token);
             _draft.Load(formal);
@@ -473,35 +331,45 @@ public sealed partial class MainPage : Page
         }
         finally
         {
-            SetBusy(false);
+            EndOperation();
         }
     }
 
-    private async void Save_Click(object sender, RoutedEventArgs e) =>
-        await SaveDraftAsync(overwriteExternalChanges: false);
+    private async void Save_Click(object sender, RoutedEventArgs e) => await ApplyAllAsync(XamlRoot);
 
-    private async Task<SaveResult?> SaveDraftAsync(bool overwriteExternalChanges)
+    internal async Task ApplyAllAsync(XamlRoot owner)
     {
-        if (_saveService is null || !_draft.IsLoaded || _busy) return null;
-        if (RuleEditor.Visibility == Visibility.Visible)
+        if (_saveService is null || !_draft.IsLoaded || _coordinator?.Connection.ControlConnected != true) return;
+        if (_captureIntent.IsInProgress)
         {
-            ShowEditorError(AppResources.Get("Save_FinishEditingFirst"));
-            return null;
+            ShowMessage(AppResources.Get("ApplyAll_Busy"), AppResources.Get("ApplyAll_FinishCapture"), InfoBarSeverity.Warning);
+            return;
         }
+        if (RuleEditor.Visibility == Visibility.Visible || _manager?.Page.HasLocalEdits == true)
+        {
+            ShowMessage(AppResources.Get("ApplyAll_LocalTitle"), AppResources.Get("ApplyAll_LocalEdits"), InfoBarSeverity.Warning);
+            return;
+        }
+        if (!TryBeginOperation()) return;
+        try { await ApplyDraftAsync(owner); }
+        finally { EndOperation(); }
+    }
 
-        SetBusy(true);
+    private async Task<SaveResult?> ApplyDraftAsync(XamlRoot owner)
+    {
+        ShowMessage(AppResources.Get("ApplyAll_Busy"), AppResources.Get("ApplyAll_Saving"), InfoBarSeverity.Informational);
         try
         {
-            SaveResult result = await _saveService.SaveAsync(
-                _draft.Draft,
-                _draft.FormalSnapshot,
-                overwriteExternalChanges,
-                _pageLifetime.Token);
+            ConfigDocument draft = _draft.Draft;
+            ConfigDocument baseline = _draft.FormalSnapshot;
+            SaveResult result = await _saveService!.SaveAsync(draft, baseline, false, _pageLifetime.Token);
             if (result.Kind == SaveResultKind.ExternalChangeDetected)
             {
+                ShowMessage(AppResources.Get("Save_ExternalChangeTitle"),
+                    AppResources.Get("Save_ExternalChangeMessage"), InfoBarSeverity.Warning);
                 var dialog = new ContentDialog
                 {
-                    XamlRoot = XamlRoot,
+                    XamlRoot = owner,
                     Title = AppResources.Get("Save_ExternalChangeTitle"),
                     Content = AppResources.Get("Save_ExternalChangeMessage"),
                     PrimaryButtonText = AppResources.Get("Save_ConfirmOverwrite"),
@@ -512,40 +380,32 @@ public sealed partial class MainPage : Page
                 ContentDialogResult decision = await dialog.ShowAsync();
                 if (decision == ContentDialogResult.Primary)
                 {
-                    SetBusy(false);
-                    return await SaveDraftAsync(overwriteExternalChanges: true);
+                    result = await _saveService.SaveAsync(draft, baseline, true, _pageLifetime.Token);
                 }
-
-                if (decision == ContentDialogResult.Secondary)
+                else
                 {
-                    ConfigDocument formal = await _coordinator!.GetConfigAsync(_pageLifetime.Token);
-                    _draft.Load(formal);
+                    if (decision == ContentDialogResult.Secondary)
+                    {
+                        ConfigDocument formal = await _coordinator!.GetConfigAsync(_pageLifetime.Token);
+                        _draft.Load(formal);
+                        ShowMessage(AppResources.Get("Reload_CompleteTitle"),
+                            AppResources.Get("Reload_CompleteMessage"), InfoBarSeverity.Success);
+                    }
+                    return result;
                 }
-
-                return result;
             }
 
-            if (result.IsApplied && result.ConfirmedFormal is not null)
-            {
-                _draft.AcceptSaved(result.ConfirmedFormal);
-            }
+            if (result.IsApplied && result.ConfirmedFormal is not null) _draft.AcceptSaved(result.ConfirmedFormal);
 
             string details = SaveMessage(result.Kind, result.CleanupWarnings.Count > 0);
             if (result.ValidationErrors.Count > 0)
-            {
                 details += $"\n• {string.Join("\n• ", result.ValidationErrors)}";
-            }
             if (result.CleanupWarnings.Count > 0)
-            {
-                details += AppResources.Format(
-                    "Save_CleanupWarningsFormat",
+                details += AppResources.Format("Save_CleanupWarningsFormat",
                     string.Join(AppResources.Get("Common_ListSeparator"), result.CleanupWarnings));
-            }
-
             ShowMessage(
                 result.IsApplied ? AppResources.Get("Save_CompleteTitle") : SaveTitle(result.Kind),
-                details,
-                result.IsApplied ? InfoBarSeverity.Success : SaveSeverity(result.Kind));
+                details, result.IsApplied ? InfoBarSeverity.Success : SaveSeverity(result.Kind));
             return result;
         }
         catch (Exception error)
@@ -556,10 +416,6 @@ public sealed partial class MainPage : Page
                 InfoBarSeverity.Error);
             return null;
         }
-        finally
-        {
-            SetBusy(false);
-        }
     }
 
     private async void PauseResume_Click(object sender, RoutedEventArgs e)
@@ -568,7 +424,7 @@ public sealed partial class MainPage : Page
         string title;
         string message;
         InfoBarSeverity severity;
-        SetBusy(true);
+        if (!TryBeginOperation()) return;
         try
         {
             AgentStatus confirmed = status.Suspended
@@ -588,7 +444,7 @@ public sealed partial class MainPage : Page
         }
         finally
         {
-            SetBusy(false);
+            EndOperation();
         }
 
         if (sender is Control invokingControl)
@@ -601,7 +457,7 @@ public sealed partial class MainPage : Page
     private async void RefreshStats_Click(object sender, RoutedEventArgs e)
     {
         if (_coordinator is null || _busy) return;
-        SetBusy(true);
+        if (!TryBeginOperation()) return;
         try
         {
             AgentStats stats = await _coordinator.GetStatsAsync(_pageLifetime.Token);
@@ -620,7 +476,7 @@ public sealed partial class MainPage : Page
         }
         finally
         {
-            SetBusy(false);
+            EndOperation();
         }
     }
 
@@ -655,7 +511,8 @@ public sealed partial class MainPage : Page
     private void RootNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         string tag = (args.SelectedItemContainer?.Tag as string) ?? "rules";
-        RulesPage.Visibility = tag == "rules" ? Visibility.Visible : Visibility.Collapsed;
+        RulesHost.Visibility = tag == "rules" ? Visibility.Visible : Visibility.Collapsed;
+        TouchpadPage.Visibility = tag == "touchpad" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -663,7 +520,6 @@ public sealed partial class MainPage : Page
     private void AddRule_Click(object sender, RoutedEventArgs e)
     {
         if (!_draft.IsLoaded) return;
-        SetBindingEditor(null);
         _editingOriginalId = null;
         EditorTitle.Text = AppResources.Get("RuleEditor_NewTitle");
         RuleIdBox.Text = $"rule-{Guid.NewGuid():N}"[..13];
@@ -691,12 +547,11 @@ public sealed partial class MainPage : Page
         if ((sender as FrameworkElement)?.Tag is not string id || !_draft.IsLoaded) return;
         RuleDocument? rule = _draft.Draft.Rules.FirstOrDefault(candidate => candidate.Id == id);
         if (rule is null) return;
-        SetBindingEditor(null);
         _editingOriginalId = rule.Id;
         EditorTitle.Text = AppResources.Get("RuleEditor_EditTitle");
         RuleIdBox.Text = rule.Id;
         EditorEnabled.IsOn = rule.Enabled;
-        PopulateTriggerControls(rule.Trigger);
+        _triggerFields.Populate(rule.Trigger);
         ClearActionPickers();
         foreach (KeyIdentity key in rule.Action.Keys) AddActionPicker(key);
         EditorInfo.IsOpen = false;
@@ -705,48 +560,23 @@ public sealed partial class MainPage : Page
         RuleIdBox.Focus(FocusState.Programmatic);
     }
 
-    private void PopulateTriggerControls(RuleTrigger trigger)
-    {
-        SelectTriggerType(trigger.Type);
-        PrimaryKeyPicker.SetIdentity(trigger.FirstKey);
-        switch (trigger)
-        {
-            case KeyChordTrigger chord:
-                SecondaryKeyPicker.SetIdentity(chord.Second);
-                break;
-            case KeyMouseButtonTrigger mouse:
-                SelectChoice(MouseButtonCombo, mouse.Button);
-                break;
-            case HoldTrigger hold:
-                TimeoutBox.Value = hold.TimeoutMilliseconds;
-                break;
-            case HoldMouseButtonTrigger holdMouse:
-                TimeoutBox.Value = holdMouse.TimeoutMilliseconds;
-                SelectChoice(MouseButtonCombo, holdMouse.Button);
-                break;
-            case MouseDirectionTrigger direction:
-                SelectChoice(DirectionCombo, direction.Direction);
-                DirectionDistanceBox.Value = direction.MinimumDistancePixels;
-                DirectionDurationBox.Value = direction.MaximumDurationMilliseconds;
-                DirectionToleranceBox.Value = direction.OffAxisTolerancePixels;
-                break;
-        }
-
-    }
-
     private async void DeleteRule_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not string id) return;
-        var dialog = new ContentDialog
+        if ((sender as FrameworkElement)?.Tag is not string id || !TryBeginOperation()) return;
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = AppResources.Format("DeleteDialog_TitleFormat", id),
-            Content = AppResources.Get("DeleteDialog_Message"),
-            PrimaryButtonText = AppResources.Get("Common_Delete"),
-            CloseButtonText = AppResources.Get("Common_Cancel"),
-            DefaultButton = ContentDialogButton.Close,
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) _draft.RemoveRule(id);
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = AppResources.Format("DeleteDialog_TitleFormat", id),
+                Content = AppResources.Get("DeleteDialog_Message"),
+                PrimaryButtonText = AppResources.Get("Common_Delete"),
+                CloseButtonText = AppResources.Get("Common_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary) _draft.RemoveRule(id);
+        }
+        finally { EndOperation(); }
     }
 
     private void TriggerTypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -764,19 +594,6 @@ public sealed partial class MainPage : Page
 
     private void CommitEdit_Click(object sender, RoutedEventArgs e)
     {
-        if (_presentationBinding is not null)
-        {
-            if (TryBuildTrigger(out RuleTrigger? binding, out string? message))
-            {
-                SavePresentationBinding(binding);
-                CancelEdit_Click(sender, e);
-            }
-            else
-            {
-                ShowEditorError(message ?? AppResources.Get("RuleEditor_Incomplete"));
-            }
-            return;
-        }
         if (!TryBuildEditedRule(out RuleDocument? rule, out string? error))
         {
             ShowEditorError(error ?? AppResources.Get("RuleEditor_Incomplete"));
@@ -797,7 +614,6 @@ public sealed partial class MainPage : Page
         RuleEditor.Visibility = Visibility.Collapsed;
         EditorInfo.IsOpen = false;
         _editingOriginalId = null;
-        SetBindingEditor(null);
         UpdateResponsiveEditor();
     }
 
@@ -811,7 +627,7 @@ public sealed partial class MainPage : Page
             return false;
         }
 
-        if (!TryBuildTrigger(out RuleTrigger? trigger, out error)) return false;
+        if (!_triggerFields.TryRead(out RuleTrigger? trigger, out error)) return false;
         var actionKeys = new List<KeyIdentity>();
         foreach (KeyPicker picker in _actionPickers)
         {
@@ -835,89 +651,6 @@ public sealed partial class MainPage : Page
         return true;
     }
 
-    private bool TryBuildTrigger(out RuleTrigger? trigger, out string? error)
-    {
-        trigger = null;
-        if (!PrimaryKeyPicker.TryGetIdentity(out KeyIdentity? first, out error)) return false;
-        string type = SelectedTriggerType();
-        if (type == "key_chord")
-        {
-            if (!SecondaryKeyPicker.TryGetIdentity(out KeyIdentity? second, out error)) return false;
-            trigger = new KeyChordTrigger(first!, second!);
-        }
-        else if (type == "double_tap")
-        {
-            trigger = new DoubleTapTrigger(first!);
-        }
-        else if (type == "key_mouse_button")
-        {
-            trigger = new KeyMouseButtonTrigger(first!, SelectedChoice(MouseButtonCombo, "Right"));
-        }
-        else if (type is "hold" or "hold_mouse_button")
-        {
-            if (double.IsNaN(TimeoutBox.Value) || TimeoutBox.Value is < 1 or > 60000)
-            {
-                error = AppResources.Get("RuleValidation_TimeoutRange");
-                return false;
-            }
-
-            ulong timeout = (ulong)TimeoutBox.Value;
-            trigger = type == "hold"
-                ? new HoldTrigger(first!, timeout)
-                : new HoldMouseButtonTrigger(first!, timeout, SelectedChoice(MouseButtonCombo, "Right"));
-        }
-        else
-        {
-            if (DirectionCombo.SelectedItem is not LocalizedChoice<MouseDirection> directionChoice)
-            {
-                error = AppResources.Get("RuleValidation_DirectionRequired");
-                return false;
-            }
-            if (!TryDirectionParameters(out uint distance, out ulong duration, out uint tolerance, out error))
-            {
-                return false;
-            }
-            trigger = new MouseDirectionTrigger(first!, directionChoice.Value, distance, duration, tolerance);
-        }
-
-        error = null;
-        return true;
-    }
-
-    private bool TryDirectionParameters(
-        out uint distance,
-        out ulong duration,
-        out uint tolerance,
-        out string? error)
-    {
-        distance = 0;
-        duration = 0;
-        tolerance = 0;
-        double distanceValue = DirectionDistanceBox.Value;
-        double durationValue = DirectionDurationBox.Value;
-        double toleranceValue = DirectionToleranceBox.Value;
-        if (double.IsNaN(distanceValue) || distanceValue is < 10 or > 2000 || distanceValue != Math.Truncate(distanceValue))
-        {
-            error = AppResources.Get("RuleValidation_DirectionDistanceRange");
-            return false;
-        }
-        if (double.IsNaN(durationValue) || durationValue is < 100 or > 5000 || durationValue != Math.Truncate(durationValue))
-        {
-            error = AppResources.Get("RuleValidation_DirectionDurationRange");
-            return false;
-        }
-        if (double.IsNaN(toleranceValue) || toleranceValue is < 0 or > 2000 || toleranceValue != Math.Truncate(toleranceValue))
-        {
-            error = AppResources.Get("RuleValidation_DirectionToleranceRange");
-            return false;
-        }
-        distance = (uint)distanceValue;
-        duration = (ulong)durationValue;
-        tolerance = (uint)toleranceValue;
-        error = null;
-        return true;
-    }
-
     private void StartDirectionPreview_Click(object sender, RoutedEventArgs e)
     {
         if (_captureIntent.IsInProgress)
@@ -930,7 +663,7 @@ public sealed partial class MainPage : Page
             ShowEditorError(AppResources.Get("RuleValidation_DirectionRequired"));
             return;
         }
-        if (!TryDirectionParameters(out uint distance, out ulong duration, out uint tolerance, out string? error))
+        if (!_triggerFields.TryReadDirection(out uint distance, out ulong duration, out uint tolerance, out string? error))
         {
             ShowEditorError(error ?? AppResources.Get("Preview_ParametersIncomplete"));
             return;
@@ -1029,7 +762,7 @@ public sealed partial class MainPage : Page
         if (message.Length > 0) DirectionPreviewText.Text = message;
     }
 
-    private static string DirectionLabel(MouseDirection direction) => direction switch
+    internal static string DirectionLabel(MouseDirection direction) => direction switch
     {
         MouseDirection.Left => AppResources.Get("Direction_Left"),
         MouseDirection.Right => AppResources.Get("Direction_Right"),
@@ -1084,22 +817,35 @@ public sealed partial class MainPage : Page
     private async void RecordMouseButton_Click(object sender, RoutedEventArgs e) =>
         await StartCaptureAsync(null, mouseTarget: true);
 
-    private async Task StartCaptureAsync(KeyPicker? picker, bool mouseTarget)
-    {
-        StopDirectionPreview(AppResources.Get("Preview_StoppedForCapture"), resetProgress: false);
-        if (_coordinator is null || _busy || !_captureIntent.TryBegin()) return;
-        _captureKeyTarget = picker;
-        _captureMouseTarget = mouseTarget;
-        SetCaptureEditorLocked(true);
-        CaptureBar.IsOpen = true;
-        CaptureBar.Title = AppResources.Get("Capture_StartingTitle");
-        CaptureBar.Severity = InfoBarSeverity.Informational;
-        CaptureBar.Message = AppResources.Get("Capture_StartingMessage");
+    private Task StartCaptureAsync(KeyPicker? picker, bool mouseTarget) =>
+        StartCaptureAsync(picker, mouseTarget ? button => SelectChoice(MouseButtonCombo, button) : null, fromManager: false);
 
+    internal Task StartManagerCaptureAsync(KeyPicker? picker, Action<string>? mouse = null) =>
+        StartCaptureAsync(picker, mouse, fromManager: true);
+
+    private Task StartCaptureAsync(KeyPicker? picker, Action<string>? mouse, bool fromManager)
+    {
+        if (_coordinator?.Connection.ControlConnected != true || _busy || !_captureIntent.TryBegin())
+            return Task.CompletedTask;
+
+        StopDirectionPreview(AppResources.Get("Preview_StoppedForCapture"), resetProgress: false);
+        _captureKeyTarget = picker;
+        _captureMouseTarget = mouse;
+        _captureFromManager = fromManager;
+        SetCaptureEditorLocked(true);
+        ActiveCaptureBar.IsOpen = true;
+        ActiveCaptureBar.Title = AppResources.Get("Capture_StartingTitle");
+        ActiveCaptureBar.Severity = InfoBarSeverity.Informational;
+        ActiveCaptureBar.Message = AppResources.Get("Capture_StartingMessage");
+        return _startingCapture = BeginCaptureAsync();
+    }
+
+    private async Task BeginCaptureAsync()
+    {
         CaptureStarted started;
         try
         {
-            started = await _coordinator.BeginCaptureAsync(10_000, _pageLifetime.Token);
+            started = await _coordinator!.BeginCaptureAsync(10_000, _pageLifetime.Token);
         }
         catch (Exception error)
         {
@@ -1142,7 +888,7 @@ public sealed partial class MainPage : Page
                 {
                     if (_captureIntent.IsActiveSession(sessionId))
                     {
-                        CaptureBar.Title = AppResources.Format("Capture_CountdownFormat", shown);
+                        ActiveCaptureBar.Title = AppResources.Format("Capture_CountdownFormat", shown);
                     }
                 });
                 await Task.Delay(1000, token).ConfigureAwait(false);
@@ -1163,9 +909,9 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        if (terminal.Kind == CaptureTerminalKind.Captured && _captureMouseTarget && terminal.Input is CapturedMouseButton mouse)
+        if (terminal.Kind == CaptureTerminalKind.Captured && _captureMouseTarget is { } writeMouse && terminal.Input is CapturedMouseButton mouse)
         {
-            SelectChoice(MouseButtonCombo, mouse.Button);
+            writeMouse(mouse.Button);
             FinishCaptureUi();
             ShowMessage(
                 AppResources.Get("Capture_CompleteTitle"),
@@ -1194,7 +940,7 @@ public sealed partial class MainPage : Page
 
     private async void CancelCapture_Click(object sender, RoutedEventArgs e) => await CancelCaptureBestEffortAsync();
 
-    private async Task CancelCaptureBestEffortAsync()
+    internal async Task CancelCaptureBestEffortAsync()
     {
         if (_coordinator is null || !_captureIntent.IsInProgress) return;
 
@@ -1202,9 +948,9 @@ public sealed partial class MainPage : Page
         InvalidateCaptureTarget();
         if (sessionId is null)
         {
-            CaptureBar.IsOpen = true;
-            CaptureBar.Title = AppResources.Get("Capture_CancellingTitle");
-            CaptureBar.Message = AppResources.Get("Capture_CancellingPendingMessage");
+            ActiveCaptureBar.IsOpen = true;
+            ActiveCaptureBar.Title = AppResources.Get("Capture_CancellingTitle");
+            ActiveCaptureBar.Message = AppResources.Get("Capture_CancellingPendingMessage");
             return;
         }
 
@@ -1273,14 +1019,14 @@ public sealed partial class MainPage : Page
         _captureCountdown = null;
         InvalidateCaptureTarget();
         SetCaptureEditorLocked(false);
-        CaptureBar.IsOpen = false;
-        CaptureBar.Title = AppResources.Get("CaptureBar_Title");
+        ActiveCaptureBar.IsOpen = false;
+        ActiveCaptureBar.Title = AppResources.Get("CaptureBar_Title");
     }
 
     private void InvalidateCaptureTarget()
     {
         _captureKeyTarget = null;
-        _captureMouseTarget = false;
+        _captureMouseTarget = null;
     }
 
     private void SetCaptureEditorLocked(bool locked)
@@ -1290,7 +1036,8 @@ public sealed partial class MainPage : Page
         SecondaryKeyPicker.CaptureEnabled = !locked;
         RecordMouseButtonButton.IsEnabled = !locked;
         foreach (KeyPicker picker in _actionPickers) picker.CaptureEnabled = !locked;
-        foreach (PanelCanvasWindow window in _panelEditors.Values) window.SetRecording(locked);
+        _manager?.Page.SetRecording(locked);
+        RefreshTouchpadControls();
     }
 
     private void SetEmergencyKey_Click(object sender, RoutedEventArgs e)
@@ -1336,11 +1083,28 @@ public sealed partial class MainPage : Page
         _refreshingRules = false;
     }
 
-    private void SetBusy(bool busy)
+    private bool TryBeginOperation()
     {
-        _busy = busy;
-        SaveButton.IsEnabled = !busy && _coordinator?.Connection.ControlConnected == true;
-        PauseButton.IsEnabled = !busy && _coordinator?.Connection.ControlConnected == true;
+        if (!_draft.TryBeginOperation()) return false;
+        RefreshOperationControls();
+        return true;
+    }
+
+    private void EndOperation()
+    {
+        _draft.EndOperation();
+        _manager?.Page.ResumeCanvases();
+        ApplyAuthoritySnapshot();
+        RefreshOperationControls();
+    }
+
+    private void RefreshOperationControls()
+    {
+        bool connected = _coordinator?.Connection.ControlConnected == true;
+        RulesHost.IsEnabled = !_busy;
+        SettingsPage.IsEnabled = !_busy;
+        SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = !_busy && connected;
+        PauseButton.IsEnabled = !_busy && connected;
         RefreshTouchpadControls();
     }
 
@@ -1351,6 +1115,7 @@ public sealed partial class MainPage : Page
         OperationBar.Severity = severity;
         OperationBar.IsOpen = true;
         AnnounceOperation($"{title}. {message}", severity);
+        _manager?.Page.ShowOperation(title, message, severity);
     }
 
     private void AnnounceOperation(string announcement, InfoBarSeverity severity)
@@ -1397,13 +1162,6 @@ public sealed partial class MainPage : Page
 
     private string SelectedTriggerType() =>
         (TriggerTypeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "key_chord";
-
-    private void SelectTriggerType(string type)
-    {
-        TriggerTypeCombo.SelectedItem = TriggerTypeCombo.Items
-            .OfType<ComboBoxItem>()
-            .First(item => string.Equals(item.Tag as string, type, StringComparison.Ordinal));
-    }
 
     private void MainPage_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -1452,7 +1210,7 @@ public sealed partial class MainPage : Page
         _ => AppResources.Get("Capture_TypeMismatchMessage"),
     };
 
-    private static string FriendlyError(Exception error) => error switch
+    internal static string FriendlyError(Exception error) => error switch
     {
         TimeoutException => AppResources.Get("Error_Timeout"),
         UnauthorizedAccessException => AppResources.Get("Error_AccessDenied"),
@@ -1467,7 +1225,7 @@ public sealed partial class MainPage : Page
         _ => AppResources.Format("Error_UnexpectedFormat", error.GetType().Name),
     };
 
-    private static string MouseButtonLabel(string button) => button switch
+    internal static string MouseButtonLabel(string button) => button switch
     {
         "Left" => AppResources.Get("MouseButton_Left"),
         "Right" => AppResources.Get("MouseButton_Right"),
@@ -1495,14 +1253,14 @@ public sealed partial class MainPage : Page
         return logical == "Space" ? AppResources.Get("RuleGroup_Space") : InputCatalog.GroupName(key);
     }
 
-    private static void SelectChoice<T>(ComboBox comboBox, T value)
+    internal static void SelectChoice<T>(ComboBox comboBox, T value)
     {
         comboBox.SelectedItem = comboBox.Items
             .OfType<LocalizedChoice<T>>()
             .FirstOrDefault(choice => EqualityComparer<T>.Default.Equals(choice.Value, value));
     }
 
-    private static T SelectedChoice<T>(ComboBox comboBox, T fallback) =>
+    internal static T SelectedChoice<T>(ComboBox comboBox, T fallback) =>
         comboBox.SelectedItem is LocalizedChoice<T> choice ? choice.Value : fallback;
 
     private static string SaveTitle(SaveResultKind kind) => kind switch
@@ -1538,7 +1296,7 @@ public sealed partial class MainPage : Page
         _ => InfoBarSeverity.Error,
     };
 
-    private sealed class RuleRow
+    internal sealed class RuleRow
     {
         private readonly RuleEnablementBinding _enablement;
 
@@ -1616,7 +1374,7 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private sealed record LocalizedChoice<T>(T Value, string Label)
+    internal sealed record LocalizedChoice<T>(T Value, string Label)
     {
         public override string ToString() => Label;
     }

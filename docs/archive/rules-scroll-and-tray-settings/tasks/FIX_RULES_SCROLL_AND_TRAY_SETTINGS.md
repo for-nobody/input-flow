@@ -12,7 +12,7 @@
 
 **修复目标**　让用户能从第一张可见卡片一直滚到最后一条普通规则；没有普通规则时也能滚到空状态。优先考虑让现有 `RulesList` 持有有限高度，把实验卡片放进 `ListView.Header`，将空状态放进同一滚动范围。保留普通规则列表的虚拟化与编辑、删除、开关事件。若用其他布局，请说明滚轮落在卡片上时由谁滚动，以及长列表如何保持有限视口。
 
-标题、筛选和「验证并保存」继续可用。保留激光笔编辑器的独立滚动，以及普通规则和快捷键编辑器现有的宽屏并排、窄屏覆盖行为。轮询刷新触控板状态时，用户正在看的位置和键盘焦点应稳定。[激光笔卡片和编辑器](../../../../apps/settings-winui/InputFlow.Settings/MainPage.Presentation.cs) · [数字键盘卡片](../../../../apps/settings-winui/InputFlow.Settings/MainPage.Numpad.cs)
+标题、筛选和「验证并保存」继续可用。保留激光笔编辑器的独立滚动，以及普通规则和快捷键编辑器现有的宽屏并排、窄屏覆盖行为。轮询刷新触控板状态时，用户正在看的位置和键盘焦点应稳定。[当时的激光笔卡片和编辑器](https://github.com/for-nobody/input-flow/blob/45bb281ed1a61bfc6a1179fc6c0c412bd5a36d4a/apps/settings-winui/InputFlow.Settings/MainPage.Presentation.cs) · [当时的数字键盘卡片](https://github.com/for-nobody/input-flow/blob/45bb281ed1a61bfc6a1179fc6c0c412bd5a36d4a/apps/settings-winui/InputFlow.Settings/MainPage.Numpad.cs)
 
 | Windows 桌面验收 | 通过条件 |
 | --- | --- |

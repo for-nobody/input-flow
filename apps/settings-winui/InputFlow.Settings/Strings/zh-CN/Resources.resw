@@ -38,12 +38,12 @@
   <data name="CancelCaptureButton.Content" xml:space="preserve"><value>取消 (Esc)</value></data>
   <data name="CancelCaptureButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>取消输入录制</value></data>
   <data name="RulesPageTitle.Text" xml:space="preserve"><value>快捷规则</value></data>
-  <data name="RulesPageDescription.Text" xml:space="preserve"><value>创建键盘和鼠标触发条件及键盘组合动作；修改在保存前只进入本地草稿。</value></data>
+  <data name="RulesPageDescription.Text" xml:space="preserve"><value>编辑输入规则。「应用全部更改」会保存共享草稿中的规则、触控板和其他设置。</value></data>
   <data name="DirtyText.Text" xml:space="preserve"><value>有未保存更改</value></data>
   <data name="AddRuleButton.Label" xml:space="preserve"><value>新建</value></data>
   <data name="AddRuleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>新建规则</value></data>
-  <data name="SaveButton.Label" xml:space="preserve"><value>验证并保存</value></data>
-  <data name="SaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>验证并保存草稿</value></data>
+  <data name="SaveButton.Label" xml:space="preserve"><value>应用全部更改</value></data>
+  <data name="SaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>应用全部更改</value></data>
   <data name="ReloadButton.Label" xml:space="preserve"><value>重新加载</value></data>
   <data name="ReloadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>重新加载正式配置</value></data>
   <data name="PauseButton.Label" xml:space="preserve"><value>暂停</value></data>
@@ -422,7 +422,7 @@
   <data name="PresentationEnabled.OnContent" xml:space="preserve"><value>开</value></data>
   <data name="PresentationEnabled.OffContent" xml:space="preserve"><value>关</value></data>
   <data name="PresentationEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>启用演示激光笔</value></data>
-  <data name="PresentationDoneButton.Content" xml:space="preserve"><value>完成编辑</value></data>
+  <data name="PresentationDoneButton.Content" xml:space="preserve"><value>保存到草稿</value></data>
   <data name="PresentationDiscardButton.Content" xml:space="preserve"><value>放弃本次编辑</value></data>
   <data name="PresentationBindingsTitle.Text" xml:space="preserve"><value>运行快捷键</value></data>
   <data name="PresentationPresetsTitle.Text" xml:space="preserve"><value>样式预设</value></data>
@@ -586,6 +586,7 @@
   <data name="Panel_RecordingKey" xml:space="preserve"><value>按下要录制的按键，或按 Esc 取消。</value></data>
   <data name="Panel_CloseTitle" xml:space="preserve"><value>关闭画布</value></data>
   <data name="Panel_CloseMessage" xml:space="preserve"><value>画布有未保存的更改。关闭前保存到草稿吗？</value></data>
+  <data name="Panel_DialogUnavailable" xml:space="preserve"><value>请等画布打开后再试。本次编辑仍在画布中。</value></data>
   <data name="Panel_Discard" xml:space="preserve"><value>放弃更改</value></data>
   <data name="Panel_Continue" xml:space="preserve"><value>继续编辑</value></data>
   <data name="Panel_InvalidGeometry" xml:space="preserve"><value>板面分区或轮廓数量超出范围。</value></data>
@@ -598,7 +599,7 @@
   <data name="Panel_InvalidEdgeMove" xml:space="preserve"><value>移动后相邻轮廓将无法保持有效。</value></data>
   <data name="Panel_LayoutRemoved" xml:space="preserve"><value>此预设已从主草稿删除。本窗口保留了您的编辑。</value></data>
   <data name="Panel_LayoutConflict" xml:space="preserve"><value>主草稿中的同一布局已有改动。本窗口保留了您的编辑。</value></data>
-  <data name="Panel_SaveBusy" xml:space="preserve"><value>画布已保留您的编辑。请等待主窗口完成当前操作，再保存到草稿。</value></data>
+  <data name="Panel_SaveBusy" xml:space="preserve"><value>画布已保留您的编辑。请等待当前操作完成，再保存到草稿。</value></data>
   <data name="Panel_Active" xml:space="preserve"><value>操作面板运行中。使用退出快捷键或 Esc 结束。</value></data>
   <data name="Panel_Ready" xml:space="preserve"><value>操作面板已就绪。用进入快捷键启动。</value></data>
   <data name="Panel_NativeTap" xml:space="preserve"><value>请先关闭 Windows 单指轻点以单击，再使用面板输出。</value></data>
@@ -615,4 +616,52 @@
   <data name="Panel_DeviceUnavailable" xml:space="preserve"><value>面板需要可读取物理按钮状态的精确式触控板。</value></data>
   <data name="Panel_Paused" xml:space="preserve"><value>恢复 Agent 后可使用操作面板。</value></data>
   <data name="Panel_RecordingMode" xml:space="preserve"><value>结束快捷键录制后可开启操作面板。</value></data>
+  <data name="TouchpadNavigation.Content" xml:space="preserve"><value>触控板</value></data>
+  <data name="TouchpadNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>触控板</value></data>
+  <data name="TouchpadPageTitle.Text" xml:space="preserve"><value>触控板</value></data>
+  <data name="OpenTouchpadManager.Content" xml:space="preserve"><value>打开触控板管理器</value></data>
+  <data name="OpenTouchpadManager.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>打开触控板管理器</value></data>
+  <data name="ApplyAllButton.Content" xml:space="preserve"><value>应用全部更改</value></data>
+  <data name="ApplyAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>应用全部更改</value></data>
+  <data name="ApplyAllScope.Text" xml:space="preserve"><value>应用共享草稿中已确认的普通规则、触控板和其他设置。</value></data>
+  <data name="ApplyAll_Busy" xml:space="preserve"><value>正在处理</value></data>
+  <data name="ApplyAll_Saving" xml:space="preserve"><value>正在验证并应用共享草稿…</value></data>
+  <data name="ApplyAll_FinishCapture" xml:space="preserve"><value>请在录制窗口完成或取消输入录制，然后再应用。</value></data>
+  <data name="ApplyAll_LocalTitle" xml:space="preserve"><value>请先处理打开的编辑器</value></data>
+  <data name="ApplyAll_LocalEdits" xml:space="preserve"><value>继续前请将局部更改存入共享草稿，或放弃这些更改。请检查打开的规则、快捷键、激光笔预设编辑器及画布。</value></data>
+  <data name="Manager_WindowTitle" xml:space="preserve"><value>InputFlow 触控板管理器</value></data>
+  <data name="ManagerNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>触控板管理器导航</value></data>
+  <data name="ManagerOverviewTitle.Text" xml:space="preserve"><value>总览</value></data>
+  <data name="ManagerOverviewNavigation.Content" xml:space="preserve"><value>总览</value></data>
+  <data name="ManagerOverviewNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>总览</value></data>
+  <data name="ManagerClickNavigation.Content" xml:space="preserve"><value>触控点击</value></data>
+  <data name="ManagerClickNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>触控点击</value></data>
+  <data name="ManagerClickLink.Content" xml:space="preserve"><value>触控点击</value></data>
+  <data name="ManagerPointerNavigation.Content" xml:space="preserve"><value>演示激光笔</value></data>
+  <data name="ManagerPointerNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>演示激光笔</value></data>
+  <data name="ManagerPointerLink.Content" xml:space="preserve"><value>演示激光笔</value></data>
+  <data name="ManagerPanelNavigation.Content" xml:space="preserve"><value>虚拟操作面板</value></data>
+  <data name="ManagerPanelNavigation.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>虚拟操作面板</value></data>
+  <data name="ManagerPanelLink.Content" xml:space="preserve"><value>虚拟操作面板</value></data>
+  <data name="ManagerPresetList.Header" xml:space="preserve"><value>布局</value></data>
+  <data name="ManagerPresetList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>面板布局</value></data>
+  <data name="PanelSaveDraftButton.Content" xml:space="preserve"><value>保存到草稿</value></data>
+  <data name="BindingCancelButton.Content" xml:space="preserve"><value>取消</value></data>
+  <data name="Manager_ExperimentOn" xml:space="preserve"><value>触控板支持已启用。</value></data>
+  <data name="Manager_LastKnownStatus" xml:space="preserve"><value>Agent 已断开。当前显示上次已知状态。</value></data>
+  <data name="Manager_Unsupported" xml:space="preserve"><value>当前 Agent 和配置版本不支持触控板功能。</value></data>
+  <data name="Manager_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Manager_Disabled" xml:space="preserve"><value>已停用</value></data>
+  <data name="Manager_Unavailable" xml:space="preserve"><value>当前 Agent 配置下无法使用触控板功能。</value></data>
+  <data name="Manager_ActiveLayout" xml:space="preserve"><value>{0} 当前布局：{1}</value></data>
+  <data name="Manager_PanelOverview" xml:space="preserve"><value>{0} 进入快捷键：{1}</value></data>
+  <data name="Manager_CloseBusy" xml:space="preserve"><value>请等待当前操作完成后再关闭窗口。</value></data>
+  <data name="Manager_CloseTitle" xml:space="preserve"><value>关闭触控板管理器</value></data>
+  <data name="Manager_CloseMessage" xml:space="preserve"><value>打开的编辑器仍有局部更改。请在关闭前将它们存入共享草稿，或放弃本次更改。</value></data>
+  <data name="Manager_SaveAndContinue" xml:space="preserve"><value>存入草稿并继续</value></data>
+  <data name="Manager_DiscardAndContinue" xml:space="preserve"><value>放弃本次编辑并继续</value></data>
+  <data name="Manager_CancelClose" xml:space="preserve"><value>取消关闭</value></data>
+  <data name="Manager_FinishDialog" xml:space="preserve"><value>请先完成或取消当前对话框，然后再关闭。</value></data>
+  <data name="Manager_InvalidPreset" xml:space="preserve"><value>存入共享草稿前，请检查预设字段。</value></data>
+  <data name="Manager_OperationInProgress" xml:space="preserve"><value>共享操作正在进行…</value></data>
 </root>

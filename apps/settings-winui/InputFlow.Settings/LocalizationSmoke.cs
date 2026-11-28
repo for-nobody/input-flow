@@ -86,6 +86,8 @@ internal static class LocalizationSmoke
         {
             var probe = new LocalizationProbe();
             var page = new MainPage();
+            var managerWindow = new TouchpadManagerWindow(page);
+            TouchpadManagerPage manager = managerWindow.Page;
             string expectedStatic = language == UiLanguagePreference.EnglishUnitedStates ? "Localization ready" : "本地化已就绪";
             string expectedRules = language == UiLanguagePreference.EnglishUnitedStates ? "Rules" : "快捷规则";
             string expectedDynamic = language == UiLanguagePreference.EnglishUnitedStates ? "Preview stopped." : "预览已停止。";
@@ -104,8 +106,13 @@ internal static class LocalizationSmoke
                 string.Equals(AppResources.Get("Preview_Stopped"), expectedDynamic, StringComparison.Ordinal) &&
                 string.Equals(probe.AutomationName, expectedAutomation, StringComparison.Ordinal) &&
                 string.Equals(page.LocalizationSmokeTouchpadName, expectedTouchpad, StringComparison.Ordinal) &&
-                string.Equals(page.LocalizationSmokeTouchClickOff, expectedTouchClickOff, StringComparison.Ordinal) &&
-                string.Equals(page.LocalizationSmokePresentationName, expectedPresentation, StringComparison.Ordinal);
+                string.Equals(manager.LocalizationSmokeTouchClickOff, expectedTouchClickOff, StringComparison.Ordinal) &&
+                string.Equals(manager.LocalizationSmokePresentationName, expectedPresentation, StringComparison.Ordinal) &&
+                string.Equals(managerWindow.Title, language == UiLanguagePreference.EnglishUnitedStates
+                    ? "InputFlow Touchpad Manager" : "InputFlow 触控板管理器", StringComparison.Ordinal) &&
+                string.Equals(manager.LocalizationSmokeNavigationName,
+                    language == UiLanguagePreference.EnglishUnitedStates ? "Touchpad Manager navigation" : "触控板管理器导航",
+                    StringComparison.Ordinal);
             return passed && RoundTripLanguagePreferences() ? 0 : 1;
         }
         catch

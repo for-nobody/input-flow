@@ -13,9 +13,10 @@ Settings, UI Automation, Narrator, layout, configuration, and physical-input smo
 SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
 The development checkout includes same-key double press, experimental Touch Click, a presentation pointer, and
-a virtual touchpad panel. Stage 6 development has wrapped up. The [touchpad archive](docs/archive/touchpad/README.md)
-links to the field results and remaining hardware checks. G-POST is deferred and formal soak testing has yet to
-begin. Follow the [current status](docs/status/CURRENT_STATUS.md) for the next task.
+a virtual touchpad panel. A dedicated Touchpad page opens the Touchpad Manager, which shares one configuration
+draft with the main window. See [current status](docs/status/CURRENT_STATUS.md) for migration verification and
+the [touchpad archive](docs/archive/touchpad/README.md) for Stage 1–6 evidence. G-POST is deferred and formal
+soak testing has yet to begin.
 
 ## Architecture and safety boundaries
 
