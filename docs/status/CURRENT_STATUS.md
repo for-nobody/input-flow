@@ -8,7 +8,7 @@
 
 ## 当前结论
 
-**当前任务为触控板防误触与接触生命周期加固。** Touch Click 已接入 HID Confidence，并通过 Windows 构建和真实 IPC 验证。仅用 Confidence 时仍有 Agent 左击和跑焦。250 ms 诊断版也出现擦碰跑焦，打字后立即主动轻点的交付为 0／3，停顿组为 2／2。补充配对确认手掌擦碰也可在高置信下释放。H1 需要新的区分证据，生产参数与完整验收待定。
+**当前任务为触控板防误触与接触生命周期加固。** H1 已做 24 次探索操作和 8 次补样。符合严格对照的 3 次擦碰均由现有 P1 路径阻止输出。离线比较中，固定 250 ms 会误拒一次键龄为 157.418 ms 的主动轻点，附加键盘条件在这批数据中没有新增拦截。历史高置信擦碰仍是未解决的场景，本轮保留 P1，等待能通过 P1 的确认擦碰及匹配主动样本。生产参数及完整验收待定。
 [任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
 
 触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
@@ -33,7 +33,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
-| 触控板防误触与接触生命周期加固 | Confidence 已实机复验。250 ms 候选未达到误触及主动点击门槛，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
+| 触控板防误触与接触生命周期加固 | Confidence 已实机复验。H1 探索与补样尚未找到有证据支持的新候选，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
 
 ## Stage 6 收口
 
