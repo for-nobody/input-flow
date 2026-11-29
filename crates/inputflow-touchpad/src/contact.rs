@@ -6,11 +6,20 @@ pub struct Point {
     pub y: i32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Confidence {
+    Unknown,
+    Trusted,
+    Untrusted,
+    DecodeError,
+}
+
 #[derive(Clone, Copy)]
 pub struct Contact {
     pub id: i32,
     pub tip: bool,
     pub point: Point,
+    pub confidence: Confidence,
 }
 
 #[derive(Clone, Copy)]
@@ -56,6 +65,30 @@ pub struct Tracker {
 }
 
 impl Tracker {
+    /// Touch Click uses confidence during contact. Tip-clear still ends a matching
+    /// contact when a device clears its confidence bit as it lifts.
+    pub fn observe_touch_click(
+        &mut self,
+        frame: Frame,
+        now: Instant,
+    ) -> Result<Option<Transition>, &'static str> {
+        if let Frame::Single(contact) = frame {
+            if self.waiting_for_clear && contact.tip {
+                return Ok(None);
+            }
+            let reason = match contact.confidence {
+                Confidence::Untrusted if contact.tip => Some("contact_untrusted"),
+                Confidence::DecodeError => Some("confidence_decode_error"),
+                _ => None,
+            };
+            if let Some(reason) = reason {
+                self.interrupt(reason);
+                return Err(reason);
+            }
+        }
+        Ok(self.observe(frame, now))
+    }
+
     pub fn observe(&mut self, frame: Frame, now: Instant) -> Option<Transition> {
         match frame {
             Frame::Multiple => self.interrupt("multiple_contacts"),
@@ -126,10 +159,15 @@ mod tests {
     use super::*;
 
     fn finger(tip: bool, x: i32) -> Frame {
+        confident_finger(tip, x, Confidence::Unknown)
+    }
+
+    fn confident_finger(tip: bool, x: i32, confidence: Confidence) -> Frame {
         Frame::Single(Contact {
             id: 0,
             tip,
             point: Point { x, y: 100 },
+            confidence,
         })
     }
 
@@ -194,10 +232,70 @@ mod tests {
             id: 1,
             tip: false,
             point: Point { x: 60, y: 100 },
+            confidence: Confidence::Unknown,
         });
         assert!(matches!(
             tracker.observe(other, now),
             Some(Transition::Incomplete { .. })
+        ));
+    }
+
+    #[test]
+    fn untrusted_touch_click_never_revives_until_clear_and_new_down() {
+        use Confidence::{Trusted, Untrusted};
+        for starts_trusted in [false, true] {
+            let now = Instant::now();
+            let mut tracker = Tracker::default();
+            if starts_trusted {
+                assert!(matches!(
+                    tracker.observe_touch_click(confident_finger(true, 80, Trusted), now),
+                    Ok(Some(Transition::Down { .. }))
+                ));
+            }
+            assert_eq!(
+                tracker.observe_touch_click(confident_finger(true, 100, Untrusted), now),
+                Err("contact_untrusted")
+            );
+            assert_eq!(
+                tracker.observe_touch_click(confident_finger(true, 90, Trusted), now),
+                Ok(None)
+            );
+            assert_eq!(
+                tracker.observe_touch_click(confident_finger(false, 90, Trusted), now),
+                Ok(None)
+            );
+            assert!(matches!(
+                tracker.observe_touch_click(confident_finger(true, 90, Trusted), now),
+                Ok(Some(Transition::Down { .. }))
+            ));
+            assert!(matches!(
+                tracker.observe_touch_click(confident_finger(false, 90, Untrusted), now),
+                Ok(Some(Transition::Up { .. }))
+            ));
+        }
+    }
+
+    #[test]
+    fn bad_confidence_cannot_turn_into_tip_clear_or_rearm() {
+        use Confidence::{DecodeError, Trusted, Unknown};
+        let now = Instant::now();
+        let mut tracker = Tracker::default();
+        tracker
+            .observe_touch_click(confident_finger(true, 80, Trusted), now)
+            .unwrap();
+        assert_eq!(
+            tracker.observe_touch_click(confident_finger(false, 80, DecodeError), now),
+            Err("confidence_decode_error")
+        );
+        assert_eq!(tracker.observe_touch_click(finger(true, 80), now), Ok(None));
+        assert_eq!(tracker.observe_touch_click(Frame::Empty, now), Ok(None));
+        assert!(matches!(
+            tracker.observe_touch_click(finger(true, 80), now),
+            Ok(Some(Transition::Down { .. }))
+        ));
+        assert!(matches!(
+            tracker.observe_touch_click(confident_finger(false, 80, Unknown), now),
+            Ok(Some(Transition::Up { .. }))
         ));
     }
 }

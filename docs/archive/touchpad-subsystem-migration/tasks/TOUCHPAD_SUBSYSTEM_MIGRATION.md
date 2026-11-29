@@ -1,5 +1,7 @@
 # InputFlow Touchpad 子系统与 WinUI 3 管理器迁移
 
+> 历史任务。迁移于 2026-11-30 结项，保留范围以[收尾记录](../records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)为准。
+
 **Codex 实施任务卡 · 第二项**
 
 文档归档完成后将本卡放入 `docs/tasks/` 并更新当前任务入口。参考代码为 `f8bcca7`。本轮交付覆盖现有触控板功能的导航、管理窗口和跨窗口编辑保存。防误触识别的调整由后续独立任务处理。

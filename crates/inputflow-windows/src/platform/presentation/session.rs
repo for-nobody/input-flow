@@ -379,6 +379,7 @@ mod tests {
             id: 7,
             tip,
             point: Point { x, y },
+            confidence: inputflow_touchpad::contact::Confidence::Unknown,
         })
     }
 

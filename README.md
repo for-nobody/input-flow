@@ -14,7 +14,8 @@ SHA-256 was verified after download. See the [v0.9.0 release](https://github.com
 
 The development checkout includes same-key double press, experimental Touch Click, a presentation pointer, and
 a virtual touchpad panel. A dedicated Touchpad page opens the Touchpad Manager, which shares one configuration
-draft with the main window. See [current status](docs/status/CURRENT_STATUS.md) for migration verification and
+draft with the main window. Touchpad migration is complete and accidental-activation hardening is in progress.
+See [current status](docs/status/CURRENT_STATUS.md) for current verification and
 the [touchpad archive](docs/archive/touchpad/README.md) for Stage 1–6 evidence. G-POST is deferred and formal
 soak testing has yet to begin.
 

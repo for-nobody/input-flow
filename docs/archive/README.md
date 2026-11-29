@@ -16,6 +16,7 @@
 | `phase-f/` | 已完成的 Phase F 实施任务、现场验收任务和最终执行记录 |
 | [首版发布](first-release/FIRST_RELEASE.md) | G-PRE、H、RC、[RC-01 实施任务](first-release/patches/tasks/RC-01-WinUI3-i18n-en-US.md)、[验证记录和截图](first-release/patches/records/RC-01-WinUI3-i18n-en-US-verification.md) |
 | [触控板 Stage 1～6](touchpad/README.md) | 原始设计提案、逐阶段任务与实机记录、Stage 6 最终矩阵 |
+| [触控板子系统迁移](touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) | 主窗与管理器迁移、补充验收、维护者结项决定及保留限制 |
 | [规则页滚动与托盘打开设置](rules-scroll-and-tray-settings/README.md) | 修复任务与 Windows 桌面证据 |
 | [文档归档与任务重置](docs-maintenance/tasks/DOCS_ARCHIVE_AND_TASK_RESET.md) | 本轮文档整理的原任务卡 |
 

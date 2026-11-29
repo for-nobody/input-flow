@@ -1,6 +1,6 @@
 # 触控板子系统迁移执行记录
 
-> 阶段执行记录 · 2026-11-29（Australia/Brisbane）
+> 历史执行记录 · 2026-11-29（Australia/Brisbane）
 
 开工时 `main` 和本地 `origin/main` 均指向 `979c387`。工作区新增了
 [迁移任务卡](../tasks/TOUCHPAD_SUBSYSTEM_MIGRATION.md)。任务以 `f8bcca7` 为代码参考。验证环境为
@@ -104,4 +104,4 @@ Agent SHA-256 为 `2E13561EB1A3EC56EE261D215344F8A54C536BF90189E87E4001584E38E31
 | 外部配置变更、断线、托盘和旧 Agent | 用隔离 Agent 打开两个窗口并保留草稿。外部改配置后从两个入口分别检查重载、保留和显式覆盖。在 Manager 打开时断线再连接，核对上次已知状态和正式读回。通过托盘重开 Settings，并与可用的旧 Agent 实际配对核对能力。 |
 | 其余实体功能 | 从新入口验证触控点击、激光笔和快捷键录制。 |
 
-Stage 6 的历史实测和待测矩阵见[触控板归档](../archive/touchpad/README.md)。
+Stage 6 的历史实测和待测矩阵见[触控板归档](../../touchpad/README.md)。

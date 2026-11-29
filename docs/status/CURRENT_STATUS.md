@@ -2,16 +2,18 @@
 
 > 文档类型：当前进度唯一权威
 >
-> 最后更新：2026-11-29（Australia/Brisbane）
+> 最后更新：2026-11-30（Australia/Brisbane）
 >
 > 迁移开工基线：`main`（`979c387`），任务参考代码 `f8bcca7`
 
 ## 当前结论
 
-**当前任务为触控板子系统迁移。** 主窗口已接入独立触控板页和 Manager，两个窗口共用草稿、Agent 连接和
-正式保存流程。联合构建、双语原生窗口冒烟、真实 IPC 契约和隔离 WinUI 窗口集成通过。现场验证了实体
-触控板轻触及两种锁屏恢复后的首次双击 F9。中英文实窗通过关闭对话框、画布返回焦点和窄窗复验。
-[任务卡](../tasks/TOUCHPAD_SUBSYSTEM_MIGRATION.md) · [执行记录](../records/TOUCHPAD_SUBSYSTEM_MIGRATION.md)
+**当前任务为触控板防误触与接触生命周期加固。** Touch Click 已接入 HID Confidence，并通过 Windows 构建和真实 IPC 验证。仅用 Confidence 时仍有 Agent 左击和跑焦。250 ms 诊断版也出现擦碰跑焦，打字后立即主动轻点的交付为 0／3，停顿组为 2／2。补充配对确认手掌擦碰也可在高置信下释放。H1 需要新的区分证据，生产参数与完整验收待定。
+[任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
+
+触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
+真实 IPC 和 Schema v7／发布版 v4 兼容复验均有证据。现场覆盖触控点击、激光笔和两种锁屏后首次双击 F9。
+未测分支及限制保留在[迁移结项记录](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)。
 
 触控板 Stage 1～6、规则页滚动与托盘修复，以及 RC-01 实施工作均已归档。
 [归档索引](../archive/README.md)
@@ -30,6 +32,8 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | G-PRE、H、RC | [短时可靠性](../archive/first-release/G_PRE.md)、[分发与用户生命周期](../archive/first-release/FIRST_RELEASE_H_EXECUTION.md)、最终包验收和首版发布均已完成 |
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
+| 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
+| 触控板防误触与接触生命周期加固 | Confidence 已实机复验。250 ms 候选未达到误触及主动点击门槛，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
 
 ## Stage 6 收口
 
@@ -53,6 +57,5 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-按[迁移执行记录](../records/TOUCHPAD_SUBSYSTEM_MIGRATION.md)补测辅助技术、兼容与重连场景，以及
-触控点击、激光笔和快捷键录制。
-防误触排在子系统迁移之后。[触控板后续规划](../planning/PROJECT_PLAN.md#25-触控板后续方向)
+按[防误触任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)完成 H1～H5，并以[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)为证据。
+[联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)排在防误触之后。

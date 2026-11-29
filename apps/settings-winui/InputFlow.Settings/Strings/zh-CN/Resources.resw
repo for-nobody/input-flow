@@ -190,7 +190,7 @@
   <data name="Reload_FailedTitle" xml:space="preserve"><value>重新加载失败</value></data>
   <data name="Save_FinishEditingFirst" xml:space="preserve"><value>请先“写入草稿”或取消当前规则编辑，再保存整份配置。</value></data>
   <data name="Save_ExternalChangeTitle" xml:space="preserve"><value>正式规则已在其他地方改变</value></data>
-  <data name="Save_ExternalChangeMessage" xml:space="preserve"><value>正式规则已在其他客户端改变。可重新加载，或明确确认覆盖；该检查不是原子并发事务。</value></data>
+  <data name="Save_ExternalChangeMessage" xml:space="preserve"><value>其他客户端已更改正式配置。可以重新加载，或确认覆盖刚读到的版本。再次变更需要重新确认。最后一次检查与写入分别发出请求。</value></data>
   <data name="Save_ConfirmOverwrite" xml:space="preserve"><value>确认覆盖</value></data>
   <data name="Save_KeepDraft" xml:space="preserve"><value>保留草稿</value></data>
   <data name="Save_CleanupWarningsFormat" xml:space="preserve"><value>&#xA;清理警告：{0}</value></data>
@@ -408,6 +408,12 @@
   </data>
   <data name="Touchpad_StatusUnknown" xml:space="preserve">
     <value>触控板运行状态暂不可用。</value>
+  </data>
+  <data name="Touchpad_LastContactUntrusted" xml:space="preserve">
+    <value>上次接触因触控板报告低置信度而取消。</value>
+  </data>
+  <data name="Touchpad_LastConfidenceDecodeError" xml:space="preserve">
+    <value>上次接触因无法读取置信度而取消。</value>
   </data>
   <data name="TouchpadExperimentEnabled.OnContent" xml:space="preserve"><value>开</value></data>
   <data name="TouchpadExperimentEnabled.OffContent" xml:space="preserve"><value>关</value></data>

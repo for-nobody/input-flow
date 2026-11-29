@@ -190,7 +190,7 @@
   <data name="Reload_FailedTitle" xml:space="preserve"><value>Reload failed</value></data>
   <data name="Save_FinishEditingFirst" xml:space="preserve"><value>Write the current rule to the draft or cancel the edit before saving the full configuration.</value></data>
   <data name="Save_ExternalChangeTitle" xml:space="preserve"><value>Formal rules changed elsewhere</value></data>
-  <data name="Save_ExternalChangeMessage" xml:space="preserve"><value>The formal rules changed in another client. Reload, or explicitly confirm an overwrite. This check is not an atomic concurrency transaction.</value></data>
+  <data name="Save_ExternalChangeMessage" xml:space="preserve"><value>Another client changed the saved configuration. Reload it or confirm overwriting the version just read. A further change requires a new confirmation. The final check and write are separate requests.</value></data>
   <data name="Save_ConfirmOverwrite" xml:space="preserve"><value>Confirm overwrite</value></data>
   <data name="Save_KeepDraft" xml:space="preserve"><value>Keep draft</value></data>
   <data name="Save_CleanupWarningsFormat" xml:space="preserve"><value>&#xA;Cleanup warnings: {0}</value></data>
@@ -408,6 +408,12 @@
   </data>
   <data name="Touchpad_StatusUnknown" xml:space="preserve">
     <value>Touchpad runtime state is unavailable.</value>
+  </data>
+  <data name="Touchpad_LastContactUntrusted" xml:space="preserve">
+    <value>The last contact was canceled because the touchpad reported low confidence.</value>
+  </data>
+  <data name="Touchpad_LastConfidenceDecodeError" xml:space="preserve">
+    <value>The last contact was canceled because its confidence could not be read.</value>
   </data>
   <data name="TouchpadExperimentEnabled.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="TouchpadExperimentEnabled.OffContent" xml:space="preserve"><value>Off</value></data>

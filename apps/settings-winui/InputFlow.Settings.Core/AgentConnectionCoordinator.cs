@@ -62,8 +62,9 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
         await _connectGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            SetConnection(AgentConnectionKind.Connecting, "正在连接 InputFlow Agent…", false, false);
             long generation = Interlocked.Increment(ref _generation);
+            SetConnection(AgentConnectionKind.Connecting, "正在连接 InputFlow Agent…", false, false);
+            CompleteCaptureAsIndeterminate("Agent 连接已替换，录制结果无法确定");
             await DropConnectionsAsync().ConfigureAwait(false);
 
             InputFlowClient? control = null;

@@ -40,18 +40,14 @@ public sealed class ConfigSaveService
 
     public async Task<SaveResult> SaveAsync(
         ConfigDocument draft,
-        ConfigDocument editingBaseline,
-        bool overwriteExternalChanges,
+        ConfigDocument expectedFormal,
         CancellationToken cancellationToken = default)
     {
         ConfigDocument frozen = draft.DeepCopy();
         ConfigDocument current = await _agent.GetConfigAsync(cancellationToken).ConfigureAwait(false);
-        if (!overwriteExternalChanges && !ConfigCodec.DeepEquals(current, editingBaseline))
+        if (!ConfigCodec.DeepEquals(current, expectedFormal))
         {
-            return Result(
-                SaveResultKind.ExternalChangeDetected,
-                "正式规则已在其他客户端改变。可重新加载，或明确确认覆盖；该检查不是原子并发事务。",
-                frozen);
+            return ExternalChange(frozen, current);
         }
 
         JsonElement validation = await _agent.ValidateConfigAsync(frozen, cancellationToken)
@@ -67,6 +63,12 @@ public sealed class ConfigSaveService
                 Array.Empty<string>());
         }
 
+        current = await _agent.GetConfigAsync(cancellationToken).ConfigureAwait(false);
+        if (!ConfigCodec.DeepEquals(current, expectedFormal))
+        {
+            return ExternalChange(frozen, current);
+        }
+
         JsonElement apply;
         try
         {
@@ -76,7 +78,7 @@ public sealed class ConfigSaveService
         {
             return await ReconnectAndReconcileAsync(
                 frozen,
-                editingBaseline,
+                expectedFormal,
                 $"保存请求未收到最终响应：{error.Message}",
                 cancellationToken).ConfigureAwait(false);
         }
@@ -120,7 +122,7 @@ public sealed class ConfigSaveService
                 cleanupWarnings),
             "runtime_outcome_unknown" => await ReconcileAsync(
                 frozen,
-                editingBaseline,
+                expectedFormal,
                 ApplyError(apply, "运行时结果待核对。"),
                 cleanupWarnings,
                 cancellationToken).ConfigureAwait(false),
@@ -131,6 +133,14 @@ public sealed class ConfigSaveService
                 cleanupWarnings),
         };
     }
+
+    private static SaveResult ExternalChange(ConfigDocument draft, ConfigDocument current) => new(
+        SaveResultKind.ExternalChangeDetected,
+        "正式配置已在其他客户端改变。请重新加载或确认当前版本。",
+        draft,
+        current,
+        Array.Empty<string>(),
+        Array.Empty<string>());
 
     private async Task<SaveResult> VerifyAppliedAsync(
         ConfigDocument frozen,

@@ -350,6 +350,7 @@ mod tests {
                     id: 1,
                     tip,
                     point: Point { x, y },
+                    confidence: crate::contact::Confidence::Unknown,
                 }),
                 [(0, 1000); 2],
                 &layout,

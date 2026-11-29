@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InputFlow.Protocol;
 using InputFlow.Settings.Core;
 
 string root = FindRepositoryRoot(AppContext.BaseDirectory);
@@ -257,7 +258,7 @@ await RunAsync("save validates, applies, and reads back", async () =>
     draft.Rules[0] = draft.Rules[0] with { Enabled = false };
     var gateway = new FakeGateway(baseline);
     var service = new ConfigSaveService(gateway);
-    SaveResult result = await service.SaveAsync(draft, baseline, false);
+    SaveResult result = await service.SaveAsync(draft, baseline);
     Assert(result.Kind == SaveResultKind.Applied, result.Message);
     Assert(gateway.ValidateCalls == 1 && gateway.ApplyCalls == 1, "save did not call validate/apply exactly once");
     Assert(result.ConfirmedFormal?.EnabledRuleCount == 0, "disabled rule was counted as enabled");
@@ -297,9 +298,39 @@ await RunAsync("external change requires an explicit overwrite decision", async 
     external.Rules[0] = external.Rules[0] with { Id = "changed-elsewhere" };
     var gateway = new FakeGateway(external);
     var service = new ConfigSaveService(gateway);
-    SaveResult result = await service.SaveAsync(baseline, baseline, false);
+    SaveResult result = await service.SaveAsync(baseline, baseline);
     Assert(result.Kind == SaveResultKind.ExternalChangeDetected, "external edit was not detected");
+    Assert(result.ConfirmedFormal is { } read && ConfigCodec.DeepEquals(read, external),
+        "a confirmation must refer to the external document actually read");
     Assert(gateway.ApplyCalls == 0, "external edit detection still mutated the agent");
+});
+
+await RunAsync("overwrite confirmation protects a further change during validation", async () =>
+{
+    ConfigDocument baseline = ParseFixture(root, "v8-panel-diagonal.json");
+    ConfigDocument draft = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 210 } };
+    ConfigDocument shown = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 220 } };
+    ConfigDocument newer = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 230 } };
+    var gateway = new FakeGateway(shown);
+    var save = new ConfigSaveService(gateway);
+    SaveResult initial = await save.SaveAsync(draft, baseline);
+    Assert(initial.Kind == SaveResultKind.ExternalChangeDetected && initial.ConfirmedFormal is not null,
+        "the first conflict did not return the displayed configuration");
+
+    gateway.BeforeValidate = _ =>
+    {
+        gateway.Formal = newer;
+        return Task.CompletedTask;
+    };
+    SaveResult conflict = await save.SaveAsync(draft, initial.ConfirmedFormal!);
+    Assert(conflict.Kind == SaveResultKind.ExternalChangeDetected && gateway.ApplyCalls == 0 &&
+        ConfigCodec.DeepEquals(gateway.Formal, newer) && ConfigCodec.DeepEquals(conflict.FrozenDraft, draft),
+        "a later change must keep both the newer formal configuration and the pending draft");
+
+    gateway.BeforeValidate = null;
+    SaveResult confirmed = await save.SaveAsync(draft, conflict.ConfirmedFormal!);
+    Assert(confirmed.IsApplied && gateway.ApplyCalls == 1 && ConfigCodec.DeepEquals(gateway.Formal, draft),
+        "a new confirmation must still be able to save the draft exactly once");
 });
 
 await RunAsync("validation failure preserves the draft and skips apply", async () =>
@@ -310,7 +341,7 @@ await RunAsync("validation failure preserves the draft and skips apply", async (
         ValidationResponse = Json(new { valid = false, rule_count = 0, errors = new[] { "rules[0]: conflict" } }),
     };
     var service = new ConfigSaveService(gateway);
-    SaveResult result = await service.SaveAsync(baseline, baseline, false);
+    SaveResult result = await service.SaveAsync(baseline, baseline);
     Assert(result.Kind == SaveResultKind.ValidationFailed, "validation error was not surfaced");
     Assert(result.ValidationErrors.Single().Contains("conflict", StringComparison.Ordinal), "validation details missing");
     Assert(gateway.ApplyCalls == 0, "invalid draft was applied");
@@ -331,7 +362,7 @@ await RunAsync("request timeout reconciles without retrying mutation", async () 
         },
     };
     var service = new ConfigSaveService(gateway);
-    SaveResult result = await service.SaveAsync(draft, baseline, false);
+    SaveResult result = await service.SaveAsync(draft, baseline);
     Assert(result.Kind == SaveResultKind.Applied, result.Message);
     Assert(gateway.ApplyCalls == 1, "timed-out mutation was retried");
     Assert(gateway.ReconnectCalls == 1, "timeout did not reconnect for reconciliation");
@@ -346,7 +377,7 @@ await RunAsync("runtime outcome unknown reports rollback and recovery distinctly
         Status = ReadyStatus("rolled_back_after_timeout", baseline.EnabledRuleCount),
     };
     SaveResult rolledBack = await new ConfigSaveService(rollbackGateway)
-        .SaveAsync(baseline, baseline, false);
+        .SaveAsync(baseline, baseline);
     Assert(rolledBack.Kind == SaveResultKind.RolledBackAfterTimeout, "rollback was not distinguished");
 
     var recoveryGateway = new FakeGateway(baseline)
@@ -355,7 +386,7 @@ await RunAsync("runtime outcome unknown reports rollback and recovery distinctly
         Status = ReadyStatus("recovery_required", baseline.EnabledRuleCount),
     };
     SaveResult recovery = await new ConfigSaveService(recoveryGateway)
-        .SaveAsync(baseline, baseline, false);
+        .SaveAsync(baseline, baseline);
     Assert(recovery.Kind == SaveResultKind.RecoveryRequired, "recovery-required state was not distinguished");
 });
 
@@ -511,13 +542,70 @@ if (args.Contains("--live-panel", StringComparer.Ordinal))
     PanelLayout layout = original with { Geometry = geometry };
     ConfigDocument draft = baseline with { Numpad = baseline.Numpad with { Panel = panel.Add(layout) } };
     var service = new ConfigSaveService(gateway);
-    SaveResult result = await service.SaveAsync(draft, baseline, overwriteExternalChanges: false);
+    SaveResult result = await service.SaveAsync(draft, baseline);
     Assert(result.IsApplied, $"live fractional panel save did not reconcile: {result.Kind} {result.Message}");
     ConfigDocument formal = await gateway.GetConfigAsync();
     Assert(ConfigCodec.DeepEquals(draft, formal), "live panel geometry or binding changed in round-trip");
-    result = await service.SaveAsync(baseline, formal, overwriteExternalChanges: false);
+    result = await service.SaveAsync(baseline, formal);
     Assert(result.IsApplied && ConfigCodec.DeepEquals(await gateway.GetConfigAsync(), baseline), "failed to restore the isolated baseline");
     Console.WriteLine("PASS live Settings v8 fractional draft, Agent apply, readback and baseline restoration");
+}
+
+if (args.Contains("--live-closeout", StringComparer.Ordinal))
+{
+    await using var gateway = new AgentConnectionCoordinator();
+    await gateway.ConnectAsync();
+    ConfigDocument baseline = await gateway.GetConfigAsync();
+    Assert(baseline.SchemaVersion == 8 && baseline.Rules.Count == 0 && !baseline.Touchpad.ExperimentalEnabled,
+        "use a dedicated empty Schema v8 test Agent");
+    var save = new ConfigSaveService(gateway);
+    ConfigDocument draft = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 210 } };
+    ConfigDocument first = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 220 } };
+    ConfigDocument second = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 230 } };
+    await using var external = await InputFlowClient.ConnectAsync();
+
+    async Task ApplyExternalAsync(ConfigDocument config)
+    {
+        JsonElement result = await external.ApplyConfigAsync(ConfigCodec.ToJsonElement(config));
+        Assert(result.GetProperty("outcome").GetString() == "applied", result.ToString());
+    }
+
+    try
+    {
+        await ApplyExternalAsync(first);
+        SaveResult conflict = await save.SaveAsync(draft, baseline);
+        Assert(conflict.Kind == SaveResultKind.ExternalChangeDetected && conflict.ConfirmedFormal is { } shown &&
+            ConfigCodec.DeepEquals(shown, first), "initial conflict did not preserve the observed formal document");
+
+        await ApplyExternalAsync(second);
+        SaveResult changedAgain = await save.SaveAsync(draft, conflict.ConfirmedFormal!);
+        Assert(changedAgain.Kind == SaveResultKind.ExternalChangeDetected &&
+            ConfigCodec.DeepEquals(await gateway.GetConfigAsync(), second), "a stale confirmation overwrote another client");
+
+        SaveResult confirmed = await save.SaveAsync(draft, changedAgain.ConfirmedFormal!);
+        Assert(confirmed.IsApplied && ConfigCodec.DeepEquals(await gateway.GetConfigAsync(), draft),
+            "a fresh confirmation did not save and read back the draft");
+        Console.WriteLine("PASS live M03 consecutive external writes, stale confirmation and fresh confirmation");
+    }
+    finally
+    {
+        await ApplyExternalAsync(baseline);
+    }
+
+    var captureLost = new TaskCompletionSource<CaptureTerminal>(TaskCreationOptions.RunContinuationsAsynchronously);
+    gateway.CaptureCompleted += (_, terminal) => captureLost.TrySetResult(terminal);
+    CaptureStarted capture = await gateway.BeginCaptureAsync(20_000);
+    await gateway.ReconnectAsync();
+    CaptureTerminal ended = await captureLost.Task.WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(ended.SessionId == capture.SessionId && ended.Kind == CaptureTerminalKind.EventStreamLost &&
+        gateway.ActiveCaptureSession is null && gateway.Connection.EventStreamConnected,
+        "reconnection leaked a capture across connection ownership");
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+    while ((await gateway.GetStatusAsync(deadline.Token)).CaptureActive)
+        await Task.Delay(25, deadline.Token);
+    CaptureStarted next = await gateway.BeginCaptureAsync(1_000);
+    await gateway.CancelCaptureAsync(next.SessionId);
+    Console.WriteLine("PASS live M04 reconnect terminates old capture and accepts a new one");
 }
 
 void Run(string name, Action test)
@@ -563,7 +651,7 @@ async Task CanvasSaveRaceAsync(bool succeeds)
         gateway.ValidationResponse = Json(new { valid = false, errors = new[] { "controlled failure" } });
     var service = new ConfigSaveService(gateway);
     Assert(draft.TryBeginOperation(), "first window must reserve the workspace before freezing the draft");
-    Task<SaveResult> first = service.SaveAsync(draft.Draft, draft.FormalSnapshot, false);
+    Task<SaveResult> first = service.SaveAsync(draft.Draft, draft.FormalSnapshot);
     ConfigDocument frozen = await snapshotTaken.Task.WaitAsync(TimeSpan.FromSeconds(5));
     string? duringSave;
     bool canvasReachedMainDraft;
@@ -600,7 +688,7 @@ async Task CanvasSaveRaceAsync(bool succeeds)
         "a deleted canvas target must be reported");
     gateway.BeforeValidate = null;
     gateway.ValidationResponse = Json(new { valid = true });
-    result = await service.SaveAsync(draft.Draft, draft.FormalSnapshot, false);
+    result = await service.SaveAsync(draft.Draft, draft.FormalSnapshot);
     Assert(result.IsApplied, result.Message);
     draft.AcceptSaved(result.ConfirmedFormal!);
     PanelLayout[] reopened = draft.Draft.Numpad.Panel!.Layouts.ToArray();

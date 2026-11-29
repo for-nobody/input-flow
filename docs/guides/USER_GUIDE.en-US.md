@@ -59,6 +59,8 @@ activation key on a best-effort basis.
 
 When disconnected, Settings labels cached information as last known. Reconnect to review the Agent's current
 configuration before applying your draft.
+If another client changes the saved configuration, you can reload it, keep your draft, or confirm overwriting the
+version just read. If the configuration changes again, Settings keeps your draft and requires a new confirmation.
 
 ## Pause, close, and exit
 

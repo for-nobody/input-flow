@@ -130,7 +130,10 @@ public sealed partial class MainPage : Page
     }
 
     private void Coordinator_ConnectionChanged(object? sender, AgentConnectionSnapshot snapshot) =>
-        DispatcherQueue.TryEnqueue(() => UpdateConnection(snapshot));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_coordinator is { } coordinator) UpdateConnection(coordinator.Connection);
+        });
 
     private void Coordinator_AuthorityChanged(object? sender, EventArgs e) =>
         DispatcherQueue.TryEnqueue(ApplyAuthoritySnapshot);
@@ -362,8 +365,8 @@ public sealed partial class MainPage : Page
         {
             ConfigDocument draft = _draft.Draft;
             ConfigDocument baseline = _draft.FormalSnapshot;
-            SaveResult result = await _saveService!.SaveAsync(draft, baseline, false, _pageLifetime.Token);
-            if (result.Kind == SaveResultKind.ExternalChangeDetected)
+            SaveResult result = await _saveService!.SaveAsync(draft, baseline, _pageLifetime.Token);
+            if (result is { Kind: SaveResultKind.ExternalChangeDetected, ConfirmedFormal: { } shownFormal })
             {
                 ShowMessage(AppResources.Get("Save_ExternalChangeTitle"),
                     AppResources.Get("Save_ExternalChangeMessage"), InfoBarSeverity.Warning);
@@ -380,7 +383,7 @@ public sealed partial class MainPage : Page
                 ContentDialogResult decision = await dialog.ShowAsync();
                 if (decision == ContentDialogResult.Primary)
                 {
-                    result = await _saveService.SaveAsync(draft, baseline, true, _pageLifetime.Token);
+                    result = await _saveService.SaveAsync(draft, shownFormal, _pageLifetime.Token);
                 }
                 else
                 {
@@ -1265,6 +1268,7 @@ public sealed partial class MainPage : Page
 
     private static string SaveTitle(SaveResultKind kind) => kind switch
     {
+        SaveResultKind.ExternalChangeDetected => AppResources.Get("Save_ExternalChangeTitle"),
         SaveResultKind.ValidationFailed => AppResources.Get("SaveTitle_ValidationFailed"),
         SaveResultKind.PersistenceFailed => AppResources.Get("SaveTitle_PersistenceFailed"),
         SaveResultKind.RuntimeCancelled => AppResources.Get("SaveTitle_RuntimeCancelled"),
@@ -1292,7 +1296,7 @@ public sealed partial class MainPage : Page
 
     private static InfoBarSeverity SaveSeverity(SaveResultKind kind) => kind switch
     {
-        SaveResultKind.ValidationFailed or SaveResultKind.RuntimeCancelled or SaveResultKind.RolledBackAfterTimeout => InfoBarSeverity.Warning,
+        SaveResultKind.ExternalChangeDetected or SaveResultKind.ValidationFailed or SaveResultKind.RuntimeCancelled or SaveResultKind.RolledBackAfterTimeout => InfoBarSeverity.Warning,
         _ => InfoBarSeverity.Error,
     };
 

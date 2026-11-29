@@ -165,7 +165,12 @@ mod tests {
     const BLANK: Point = Point { x: 50, y: 350 };
 
     fn sample(point: Point, tip: bool) -> Frame {
-        Frame::Single(Contact { id: 0, tip, point })
+        Frame::Single(Contact {
+            id: 0,
+            tip,
+            point,
+            confidence: crate::contact::Confidence::Unknown,
+        })
     }
 
     #[test]

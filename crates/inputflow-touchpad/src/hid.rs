@@ -6,13 +6,14 @@ use windows_sys::Win32::Devices::HumanInterfaceDevice::*;
 use windows_sys::Win32::Foundation::{HANDLE, NTSTATUS};
 use windows_sys::Win32::UI::Input::{GetRawInputDeviceInfoW, RIDI_PREPARSEDDATA};
 
-use crate::contact::{Contact, Frame, Point};
+use crate::contact::{Confidence, Contact, Frame, Point};
 use crate::gesture::Scale;
 
 const DIGITIZER: u16 = 0x0d;
 const GENERIC_DESKTOP: u16 = 0x01;
 const FINGER: u16 = 0x22;
 const TIP: u16 = 0x42;
+const CONFIDENCE: u16 = 0x47;
 const CONTACT_ID: u16 = 0x51;
 const CONTACT_COUNT: u16 = 0x54;
 const BUTTONS: u16 = 0x09;
@@ -248,6 +249,72 @@ struct Finger {
     id: Field,
     x: Field,
     y: Field,
+    confidence: ConfidenceField,
+}
+
+#[derive(Clone, Copy)]
+enum ConfidenceField {
+    Absent,
+    Button,
+    Value(Field),
+    Invalid,
+}
+
+impl ConfidenceField {
+    fn find(
+        buttons: &[HIDP_BUTTON_CAPS],
+        values: &[HIDP_VALUE_CAPS],
+        report_id: u8,
+        link: u16,
+    ) -> Self {
+        let buttons = buttons.iter().filter(|button| {
+            let (first, last) = button_usages(button);
+            !button.IsAlias
+                && button.ReportID == report_id
+                && button.LinkCollection == link
+                && button.UsagePage == DIGITIZER
+                && (first..=last).contains(&CONFIDENCE)
+        });
+        let values = values.iter().filter(|value| {
+            !value.IsAlias
+                && value.ReportID == report_id
+                && value.LinkCollection == link
+                && has_value(value, DIGITIZER, CONFIDENCE)
+        });
+        let mut fields = buttons.map(|_| Self::Button).chain(values.map(|value| {
+            if value.IsAbsolute
+                && value.LogicalMin == 0
+                && value.LogicalMax == 1
+                && let Ok(field) = Field::new("Confidence", CONFIDENCE, value)
+            {
+                return Self::Value(field);
+            }
+            Self::Invalid
+        }));
+        match (fields.next(), fields.next()) {
+            (None, _) => Self::Absent,
+            (Some(field), None) => field,
+            _ => Self::Invalid,
+        }
+    }
+
+    fn read(self, digitizer: &[u16], data: PHIDP_PREPARSED_DATA, report: &[u8]) -> Confidence {
+        let on = match self {
+            Self::Absent => return Confidence::Unknown,
+            Self::Invalid => return Confidence::DecodeError,
+            Self::Button => digitizer.contains(&CONFIDENCE),
+            Self::Value(field) => match field.read(data, report) {
+                Ok(0) => false,
+                Ok(1) => true,
+                _ => return Confidence::DecodeError,
+            },
+        };
+        if on {
+            Confidence::Trusted
+        } else {
+            Confidence::Untrusted
+        }
+    }
 }
 
 pub struct Decoder {
@@ -335,7 +402,20 @@ impl Decoder {
                     cap.Anonymous.NotRange.DataIndex
                 }
             };
-            fingers.push((link, (data_index, Finger { id, x, y })));
+            let confidence =
+                ConfidenceField::find(&descriptor.buttons, &descriptor.values, report_id, link);
+            fingers.push((
+                link,
+                (
+                    data_index,
+                    Finger {
+                        id,
+                        x,
+                        y,
+                        confidence,
+                    },
+                ),
+            ));
         }
         if count.min != 0 || count.max < 1 || count.max as usize > fingers.len() {
             return Err(io::Error::other(format!(
@@ -433,13 +513,15 @@ impl Decoder {
                 let id = self.first.id.read(data, report)?;
                 let x = self.first.x.read(data, report)?;
                 let y = self.first.y.read(data, report)?;
-                let tip = self
-                    .active_usages(data, DIGITIZER, self.first.id.link)?
-                    .contains(&TIP);
+                let confidence = self.first.confidence;
+                let digitizer = self.active_usages(data, DIGITIZER, self.first.id.link)?;
+                let tip = digitizer.contains(&TIP);
+                let confidence = confidence.read(digitizer, data, report);
                 Frame::Single(Contact {
                     id,
                     tip,
                     point: Point { x, y },
+                    confidence,
                 })
             }
             _ => Frame::Multiple,
@@ -494,4 +576,73 @@ fn physical_millimeters(cap: &HIDP_VALUE_CAPS) -> Option<f64> {
     };
     let physical_span = f64::from(cap.PhysicalMax) - f64::from(cap.PhysicalMin);
     (physical_span > 0.0).then(|| physical_span * base_mm * 10f64.powi(exponent))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn button(report: u8, link: u16) -> HIDP_BUTTON_CAPS {
+        let mut cap = HIDP_BUTTON_CAPS {
+            UsagePage: DIGITIZER,
+            ReportID: report,
+            LinkCollection: link,
+            ..Default::default()
+        };
+        cap.Anonymous.NotRange.Usage = CONFIDENCE;
+        cap
+    }
+
+    fn value(report: u8, link: u16) -> HIDP_VALUE_CAPS {
+        let mut cap = HIDP_VALUE_CAPS {
+            UsagePage: DIGITIZER,
+            ReportID: report,
+            LinkCollection: link,
+            IsAbsolute: true,
+            LogicalMax: 1,
+            ReportCount: 1,
+            BitSize: 1,
+            ..Default::default()
+        };
+        cap.Anonymous.NotRange.Usage = CONFIDENCE;
+        cap
+    }
+
+    #[test]
+    fn confidence_matches_exact_report_and_link_and_reads_button_absence_as_false() {
+        let mut alias = button(0x54, 3);
+        alias.IsAlias = true;
+        let caps = [button(0x54, 1), button(0x52, 3), alias];
+        let field = ConfidenceField::find(&caps, &[], 0x54, 1);
+        // Button and absent fields are defined solely by the parsed usage list.
+        let unused_data = 0;
+        assert_eq!(
+            field.read(&[TIP, CONFIDENCE], unused_data, &[]),
+            Confidence::Trusted
+        );
+        assert_eq!(field.read(&[TIP], unused_data, &[]), Confidence::Untrusted);
+        assert_eq!(
+            ConfidenceField::find(&caps, &[], 0x54, 3).read(&[CONFIDENCE], unused_data, &[]),
+            Confidence::Unknown
+        );
+    }
+
+    #[test]
+    fn declared_ambiguous_or_non_boolean_confidence_is_a_decode_error() {
+        let valid = value(0x54, 1);
+        assert!(matches!(
+            ConfidenceField::find(&[], &[valid], 0x54, 1),
+            ConfidenceField::Value(_)
+        ));
+        let bad = HIDP_VALUE_CAPS {
+            LogicalMax: 10,
+            ..valid
+        };
+        for field in [
+            ConfidenceField::find(&[button(0x54, 1)], &[valid], 0x54, 1),
+            ConfidenceField::find(&[], &[bad], 0x54, 1),
+        ] {
+            assert_eq!(field.read(&[], 0, &[]), Confidence::DecodeError);
+        }
+    }
 }

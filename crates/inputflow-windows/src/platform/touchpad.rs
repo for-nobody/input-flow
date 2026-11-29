@@ -372,10 +372,14 @@ impl Device {
     }
 
     fn cancel(&mut self, reason: &'static str, now: Instant, observe: bool) {
+        self.tracker.interrupt(reason);
+        self.cancel_gesture(reason, now, observe);
+    }
+
+    fn cancel_gesture(&mut self, reason: &'static str, now: Instant, observe: bool) {
         if let Some(gesture) = self.gesture.take() {
             gesture.valid.store(false, Ordering::Release);
         }
-        self.tracker.interrupt(reason);
         if let Some((Some(event), _)) = self.recognizer.finish(None, now, reason) {
             self.record(event, false, observe);
         }
@@ -420,7 +424,14 @@ impl Device {
             self.cancel("unknown_button_state", now, observe);
             return;
         }
-        let transition = self.tracker.observe(frame.frame, now);
+        let transition = match self.tracker.observe_touch_click(frame.frame, now) {
+            Ok(transition) => transition,
+            Err(reason) => {
+                self.cancel_gesture(reason, now, observe);
+                update_status(|status| status.last_cancel = Some(reason));
+                return;
+            }
+        };
         if let Some(Transition::Down { id, start }) = transition {
             self.recognizer
                 .begin(id, start, now, self.scale, parameters);

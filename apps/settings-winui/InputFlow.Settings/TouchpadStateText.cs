@@ -25,6 +25,18 @@ internal static class TouchpadStateText
         _ => "Touchpad_StatusUnknown",
     });
 
+    public static string ClickDetails(TouchpadStatus? status)
+    {
+        string state = Click(status);
+        string? reason = (status?.Reason, status?.LastCancel) switch
+        {
+            ("ready", "contact_untrusted") => "Touchpad_LastContactUntrusted",
+            ("ready", "confidence_decode_error") => "Touchpad_LastConfidenceDecodeError",
+            _ => null,
+        };
+        return reason is null ? state : $"{state} {AppResources.Get(reason)}";
+    }
+
     public static string Pointer(PresentationStatus? status) =>
         AppResources.Get((status?.Phase, status?.Reason) switch
         {

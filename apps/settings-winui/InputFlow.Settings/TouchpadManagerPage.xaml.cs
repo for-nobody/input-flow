@@ -79,8 +79,10 @@ public sealed partial class TouchpadManagerPage : UserControl
             TouchHold.Value = draft.Touchpad.HoldMilliseconds;
             TouchMovement.Value = draft.Touchpad.MovementMillimeters;
             _refreshingTouchpad = false;
-            TouchClickStatus.Text = ClickOverviewText.Text = TouchpadStateText.Summary(
+            ClickOverviewText.Text = TouchpadStateText.Summary(
                 formal!.Touchpad.ClickEnabled, status, TouchpadStateText.Click(status?.Touchpad), connected);
+            TouchClickStatus.Text = TouchpadStateText.Summary(
+                formal.Touchpad.ClickEnabled, status, TouchpadStateText.ClickDetails(status?.Touchpad), connected);
         }
         if (pointer) RefreshPresentationControls(formal!, draft!);
         if (panel) RefreshNumpadControls(formal!, draft!, virtualPanel);

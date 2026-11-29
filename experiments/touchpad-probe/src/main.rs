@@ -242,6 +242,19 @@ impl ContactDevice {
                 Frame::Multiple => counts.multiple += 1,
             }
             let transition = self.tracker.observe(decoded.frame, received);
+            if matches!(
+                transition,
+                Some(Transition::Down { .. } | Transition::Up { .. })
+            ) && let Frame::Single(contact) = decoded.frame
+            {
+                log!(
+                    "contact_confidence sample={sample} device={} id={} tip={} confidence={:?}",
+                    self.number,
+                    contact.id,
+                    contact.tip,
+                    contact.confidence
+                );
+            }
             stage2.observe(&decoded, &transition, self.decoder.scale(), received);
             self.log_transition(sample, counts, transition);
         }
