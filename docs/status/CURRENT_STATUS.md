@@ -8,7 +8,7 @@
 
 ## 当前结论
 
-**当前任务为触控板防误触与接触生命周期加固。** H1 第 9 节已捕获 1 次完整 P1 漏拦。高置信手掌在键龄 163.944 ms 时落下，P1 合成左击并使 A 失焦。固定 250 ms 及连续打字口径在回放中能拦下这次擦碰，但均预测错拒两次已送达的快速主动轻点。最接近擦碰落点的主动补样与擦碰具有相同 Confidence 模式，该轻点自身未送达。继续以 P1 为生产基线，待补同位置、近键龄且实际送达的主动对照。生产参数及完整验收待定。
+**当前任务为触控板防误触与接触生命周期加固。** H1 第 10 节已接入短触旁路评分并完成 6 次贴边补测，P1 送达 5 次，暂无符合 5 mm／30 ms 的成功配对。新日志实测到等待清场吞下完整接触的路径，第 9 节旧漏点的初态证据仍缺。回放中“连续＋滑移”错拒一条峰值比确认手掌更大的主动轻点。三项组合在现有样本中预测拦下 1 条手掌、保留 11 条主动，近边缘成功配对及独立样本证据待补。继续以 P1 为生产基线，生产参数及完整验收待定。
 [任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
 
 触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
@@ -33,7 +33,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
-| 触控板防误触与接触生命周期加固 | H1 已获得完整 P1 漏拦，主动配对和候选仍待证据，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
+| 触控板防误触与接触生命周期加固 | H1 已获得完整 P1 漏拦及短触旁路设计，六次补测尚未形成可用配对，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
 
 ## Stage 6 收口
 
@@ -57,5 +57,5 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-按[防误触任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)第 9 节补齐主动配对，再依据[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)决定 H1 候选和后续验证。
+按[防误触任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)第 10 节补同位置、近键龄且送达的主动样本，依据[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)验证候选。
 [联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)排在防误触之后。
