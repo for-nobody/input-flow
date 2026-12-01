@@ -295,6 +295,8 @@ A09～A20 尽量分层覆盖 descriptor/decoder 测试、接触纯逻辑、Hook 
 
 ## 10\. 从实机反例开始设计 Touch Click 防误触功能
 
+本节的行为合同、两条候选的分歧条件和启用门槛见[附属设计卡](TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md)。
+
 **Codex 从这里开工。** 本轮交付包括贴边主动轻点的归因、配对试次、基于现有状态机的功能设计，以及可回放的候选判定。先在隔离诊断中只记录候选会怎样判，实际点击继续走 P1。当前可立即开展源码走查、旧日志复算和设计；需要操作者时，再开始下面的一小轮实体采样。结果续写到[防误触执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)。
 
 ### 10.1 已有证据与必须保留的回归样本

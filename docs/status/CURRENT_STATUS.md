@@ -2,14 +2,14 @@
 
 > 文档类型：当前进度唯一权威
 >
-> 最后更新：2026-11-30（Australia/Brisbane）
+> 最后更新：2026-12-02（Australia/Brisbane）
 >
 > 迁移开工基线：`main`（`979c387`），任务参考代码 `f8bcca7`
 
 ## 当前结论
 
-**当前任务为触控板防误触与接触生命周期加固。** H1 第 10 节已接入短触旁路评分并完成 6 次贴边补测，P1 送达 5 次，暂无符合 5 mm／30 ms 的成功配对。新日志实测到等待清场吞下完整接触的路径，第 9 节旧漏点的初态证据仍缺。回放中“连续＋滑移”错拒一条峰值比确认手掌更大的主动轻点。三项组合在现有样本中预测拦下 1 条手掌、保留 11 条主动，近边缘成功配对及独立样本证据待补。继续以 P1 为生产基线，生产参数及完整验收待定。
-[任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
+**当前任务为触控板防误触与接触生命周期加固。** H1 第 10 节的附属设计已在隔离副本实现并复算。新一轮六次主动轻点均有 P1 标记按放送达，其中五次可评分，仍缺符合左边缘、位置和键龄条件的成功配对。边缘组合与三项组合均预测拦下原手掌、保留 16 条可评分主动轻点，独立手掌证据待补。现场复用既有 P1 旁路二进制，新副本通过自动测试和 Debug 构建，Release 构建受本机应用控制阻塞。继续以 P1 为生产基线。
+[任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [附属设计](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
 
 触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
 真实 IPC 和 Schema v7／发布版 v4 兼容复验均有证据。现场覆盖触控点击、激光笔和两种锁屏后首次双击 F9。
@@ -33,7 +33,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
-| 触控板防误触与接触生命周期加固 | H1 已获得完整 P1 漏拦及短触旁路设计，六次补测尚未形成可用配对，完整验收待最终候选。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
+| 触控板防误触与接触生命周期加固 | H1 已确认 P1 漏拦并完成本轮旁路设计验证。配对、独立样本和完整验收仍待补齐。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
 
 ## Stage 6 收口
 
