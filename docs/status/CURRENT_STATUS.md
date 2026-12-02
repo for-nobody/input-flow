@@ -8,8 +8,10 @@
 
 ## 当前结论
 
-**当前任务为触控板防误触与接触生命周期加固。** H1 第 10 节的附属设计已在隔离副本实现并复算。新一轮六次主动轻点均有 P1 标记按放送达，其中五次可评分，仍缺符合左边缘、位置和键龄条件的成功配对。边缘组合与三项组合均预测拦下原手掌、保留 16 条可评分主动轻点，独立手掌证据待补。现场复用既有 P1 旁路二进制，新副本通过自动测试和 Debug 构建，Release 构建受本机应用控制阻塞。继续以 P1 为生产基线。
-[任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) · [附属设计](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
+**触控板防误触与接触生命周期加固仍未通过。** T7 两轮自然打字均在确认非意图 Agent 左击后提前结束。
+跨窗口一轮出现 A 离焦、文字落到 B 左框。同窗一轮前台仍为 A，焦点和后续文字转到 A 右框。
+C02 保持 FAIL。继续以 P1 为基线，第二层候选保留为旁路研究。
+[自然打字任务](../tasks/TOUCHPAD_NATURAL_TYPING_CLOSEOUT.md) · [附属设计](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
 
 触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
 真实 IPC 和 Schema v7／发布版 v4 兼容复验均有证据。现场覆盖触控点击、激光笔和两种锁屏后首次双击 F9。
@@ -33,7 +35,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
-| 触控板防误触与接触生命周期加固 | H1 已确认 P1 漏拦并完成本轮旁路设计验证。配对、独立样本和完整验收仍待补齐。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
+| 触控板防误触与接触生命周期加固 | H1 已完成隔离旁路设计验证。T7 实机新增两条确认失败链，C02 及正式验收仍开放。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
 
 ## Stage 6 收口
 
@@ -57,5 +59,5 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-按[防误触任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)第 10 节补同位置、近键龄且送达的主动样本，依据[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)验证候选。
-[联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)排在防误触之后。
+保留 T7 的两条失败链，作为 C02 定点修复与实体复验的入口。可先开展激光笔、虚拟面板、锁屏恢复及普通规则的独立预验收。
+正式[触控板联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)仍按任务卡的安全门槛执行。
