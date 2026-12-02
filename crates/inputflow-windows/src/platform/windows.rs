@@ -2327,6 +2327,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         if !up {
             super::numpad::input_changed();
         }
+        super::touchpad::note_keyboard_input(vk, up, injected, callback_start);
 
         // Low-level hooks expose no repeat bit; derive auto-repeat from the
         // maintained physical held-key set (M6 P0 #2).

@@ -2,6 +2,8 @@
 
 > Codex 执行任务卡，适用于维护者的 Windows 笔记本及实体触控板。
 >
+> 取证任务已完成，旧版两轮均有确认误击，实机判定保留为 FAIL。后续候选的实体复验沿用[母卡](TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)和[现行设计第 0 节](TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md#0-第四版候选与选择性结项)。
+>
 > 此卡承接[防误触母卡第 6.1 节 T7](TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)和[附属设计](TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md)。结果续写到[已有执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)。
 
 ## 1. 本次直接执行什么
