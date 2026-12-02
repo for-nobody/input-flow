@@ -37,6 +37,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
 | 触控板防误触与接触生命周期加固 | 发行选型、构建与阶段结项完成。跨窗口错投仍为 FAIL，H4 未覆盖场景见[结项记录](../archive/touchpad-accidental-activation/README.md) |
+| 便携包启动器 | 经维护者确认归档。干净 Windows 11 上检出 .NET 缺失，安装 .NET 10 后成功启动。其余依赖测试的覆盖范围见[结项记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md) |
 
 ## Stage 6 收口
 
@@ -60,9 +61,7 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-当前执行[便携包启动器](../tasks/PORTABLE_LAUNCHER.md)。实现、本地候选打包与英中资源冒烟已通过，
-干净 Windows 的依赖验收待补。[执行记录](../records/PORTABLE_LAUNCHER.md)
-启动与分发验收通过后，使用同一候选接续[触控板联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
+使用便携候选接续[触控板联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
 C02 仍有跨窗口错投安全阻塞项，保留同一候选的定向擦碰与原生操作复验入口。
 可先独立预验收激光笔、面板数字及四则运算、切层和焦点取消、锁屏后首次绑定及普通规则。修复导致候选变更时重跑受影响路径。
 完整核心矩阵（含实际睡眠唤醒）和安全门槛通过后，才能结项联合验收。

@@ -18,6 +18,7 @@
 | [触控板 Stage 1～6](touchpad/README.md) | 原始设计提案、逐阶段任务与实机记录、Stage 6 最终矩阵 |
 | [触控板子系统迁移](touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) | 主窗与管理器迁移、补充验收、维护者结项决定及保留限制 |
 | [Touch Click 防误触](touchpad-accidental-activation/README.md) | 第四版发行选型、结项任务卡、实机验收与代表性接触轨迹 |
+| [便携包启动器](portable-launcher/tasks/PORTABLE_LAUNCHER.md) | 启动器任务卡、[干净 Windows 11 复验及执行记录](portable-launcher/records/PORTABLE_LAUNCHER.md) |
 | [规则页滚动与托盘打开设置](rules-scroll-and-tray-settings/README.md) | 修复任务与 Windows 桌面证据 |
 | [文档归档与任务重置](docs-maintenance/tasks/DOCS_ARCHIVE_AND_TASK_RESET.md) | 本轮文档整理的原任务卡 |
 

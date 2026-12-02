@@ -171,7 +171,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-windows.ps
 
 `run-windows.ps1` 通过 MSBuild 取得本次 Settings 的绝对路径并传给 `--settings`。默认搭配 Release Settings，可用 `-SettingsConfiguration Debug`，测试数据可用 `-ConfigPath .\target\test\config.json`。如果已有 Agent 在同一会话运行，先保存或处理 Settings 中的草稿，再从托盘退出原 Agent。
 
-开发目录中的 Agent 和 Settings 分别位于 Rust 和 WinUI 构建输出。便携包内两个程序位于同一目录，直接运行包内 Agent 即可。Agent 以 Settings 自己的目录作为启动工作目录。
+开发目录中的 Agent 和 Settings 分别位于 Rust 和 WinUI 构建输出。便携包通过根目录的 `InputFlow.exe` 启动。
+Agent 从托盘打开 Settings 时，以 Settings 所在目录作为启动工作目录。
 
 1. 在 Agent 托盘菜单点 **Open Settings**。Settings 通过当前会话的 Named Pipe 完成 v1 handshake，显示 Agent 的权威状态。
 2. 关闭 Settings 后，Agent、托盘和规则继续运行。
@@ -255,7 +256,7 @@ en-US／zh-CN 资源 smoke。
 登录自启动仍使用 Agent。目标机提供 .NET 10 Desktop Runtime x64、与 Windows App SDK 2.5.1 兼容的
 Windows App Runtime x64 和 Microsoft Visual C++ Redistributable x64（`VCRUNTIME140.dll`）。
 包内引导组件为 `nethost.dll` 以及 Windows App SDK 原生／托管 Bootstrap；打包器排除完整运行时和安装器。
-启动器验收环境及结果见[便携包执行记录](../records/PORTABLE_LAUNCHER.md)。
+启动器验收环境及结果见[便携包执行记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md)。
 
 正式数据继续位于 `%LOCALAPPDATA%\InputFlow`，包内不含配置、日志或 PDB。Release Agent 会重映射
 Rust 诊断源路径，Release WinUI 项目关闭 CodeView/PDB 路径；打包器还会扫描包内文件并拒绝仓库或

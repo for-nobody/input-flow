@@ -1,8 +1,10 @@
 # InputFlow · 便携包启动器执行记录
 
-> 文档类型：执行记录
+> 文档类型：历史执行记录
 >
 > 开工日期：2026-12-03（Australia/Brisbane）
+>
+> 结项：2026-12-03 经维护者确认归档
 >
 > 任务：[PORTABLE_LAUNCHER](../tasks/PORTABLE_LAUNCHER.md)
 
@@ -40,13 +42,18 @@
 
 ## 交付包验收
 
-所有下列试次使用上面的 ZIP。以 PowerShell 一次发起启动请求模拟双击，按实际窗口、进程和 IPC 取证。
+本地脚本试次使用上面的 ZIP。以 PowerShell 一次发起启动请求模拟双击，按实际窗口、进程和 IPC 取证。
 解压目录包含空格与中文，启动时工作目录为仓库根目录。普通用户桌面用隔离的 `LOCALAPPDATA`
 和仓库的空规则 Schema v3 fixture。故障试次只改动各自的解压副本或进程环境。
 
+维护者在干净 Windows 11 上直接运行带启动器的 x64 便携版。反馈未提供 Windows build、
+.NET 10 的具体版本、ZIP 校验和，以及 Windows App Runtime 与 VC++ 组件的版本和来源。
+
 | ID | 状态 | 实际结果 |
 |---|---|---|
-| L01 | BLOCKED | 空的 `DOTNET_ROOT_X64` 触发真实宿主找不到运行时（`0x80008083`）；隔离账户没有兼容的 Windows App Runtime 注册，原生 Bootstrap 返回 `0x80670016`。弹窗只报告实际问题，只有「确定」，Agent 和 Settings 均未启动。干净 Windows 逐项排除及 VC++ 缺失没有可用环境。 |
+| L01 · 干净 Windows 11 首次启动 | PASS | 启动器提示缺少 .NET。维护者仅安装 .NET 10 后再次启动，InputFlow 正常运行。该次启动所需的 Windows App Runtime 与 VC++ 组件在该环境中已可用。 |
+| L01 · 隔离缺项 | PASS | 空的 `DOTNET_ROOT_X64` 触发真实宿主找不到运行时（`0x80008083`）。隔离账户没有兼容的 Windows App Runtime 注册，原生 Bootstrap 返回 `0x80670016`。弹窗只报告实际问题，只有「确定」，Agent 和 Settings 均未启动。 |
+| L01 · 其他单项缺失 | NOT TESTED | 干净系统单独缺少 Windows App Runtime 或 VC++ 的试次未执行。 |
 | L02 | BLOCKED | 以本机 x86 hostfxr 验证架构异常。私有 x64 .NET 11 宿主和框架元数据触发 `0x80008096`。在缺少 Windows App Runtime 的隔离账户叠加空 .NET 根目录，单一弹窗列出两项。Windows App Runtime 和 VC++ 仅装错误版本／架构的干净系统场景待补。 |
 | L03 | PASS | 缺失 `InputFlow.Settings.pri` 时具体列出缺件。完整解压冷启动，Agent PID 23992、Settings PID 20012。IPC 返回 `ready`，Settings 的 UI Automation 状态显示 `phase=ready`，包路径和当前工作目录不同。 |
 | L04 | PASS | 两次同时启动只有一个 Agent 和一个注册的 Settings 主窗。最小化后恢复同一 HWND，并成功获得前台。关闭后再打开仍复用 Agent PID 23992。托盘与启动器并发打开也只有一个主窗。Windows 拒绝前置时的闪烁分支本轮未触发。 |
@@ -60,4 +67,5 @@
 - `verification-91a6ebac/results.json` 记录隔离账户的双项弹窗和单一按钮。
 - `dependency-test-8a92dd93/results.json` 记录隔离账户的真实 Bootstrap 与 .NET 宿主退出码。
 
-待在干净 Windows x64 上用同一 ZIP 补齐 L01／L02，再接续触控板联合验收。C02 跨窗口错投维持 FAIL。
+维护者确认归档便携启动器任务，L01／L02 的覆盖范围按上表保留。触控板及普通规则回归接续
+[触控板联合验收](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)，C02 跨窗口错投维持 FAIL。
