@@ -29,11 +29,11 @@ Licenses/Rust/<package>-<version>/.
 Microsoft runtime components
 ----------------------------
 
-The Windows x64 portable package redistributes self-contained Microsoft .NET
-and Microsoft Windows App SDK components under Microsoft's applicable
-redistribution terms. The release packaging script copies the corresponding
-license and third-party notice files from the pinned build/runtime inputs into
-Licenses/DotNet/ and Licenses/NuGet/.
+The Windows x64 portable launcher package redistributes Microsoft .NET hosting
+components and Microsoft Windows App SDK bootstrap and projection files under
+Microsoft's applicable redistribution terms. The .NET Desktop Runtime and
+Windows App Runtime are shared prerequisites. The packaging script copies
+licenses and third-party notices into Licenses/DotNet/ and Licenses/NuGet/.
 
 Microsoft Visual C++ Redistributable is an external system prerequisite. It is
 not copied into the InputFlow package and is not removed with InputFlow.

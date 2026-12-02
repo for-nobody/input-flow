@@ -42,11 +42,15 @@ internal sealed class SettingsInstance : IDisposable
     public static int ActivateExistingWindow()
     {
         nint lastWindow = 0;
-        for (int attempt = 0; attempt < 20; attempt++)
+        var wait = Stopwatch.StartNew();
+        TimeSpan deadline = TimeSpan.FromSeconds(6);
+        while (wait.Elapsed < deadline)
         {
             nint window = FindRegisteredWindow();
             if (window != 0)
             {
+                if (lastWindow == 0)
+                    deadline = wait.Elapsed + TimeSpan.FromSeconds(1);
                 if (window != lastWindow && IsIconic(window))
                     ShowWindowAsync(window, SwRestore);
                 lastWindow = window;

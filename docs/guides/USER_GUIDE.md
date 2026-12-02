@@ -1,4 +1,4 @@
-# InputFlow v0.9.0 用户指南（Windows x64 公开测试版）
+# InputFlow 用户指南（Windows x64 便携包）
 
 [English](USER_GUIDE.en-US.md) | [简体中文](USER_GUIDE.md)
 
@@ -8,18 +8,20 @@ InputFlow 是一个本地运行的键盘与鼠标组合工具。`inputflow-agent
 
 ## 首次运行
 
-1. 下载 `InputFlow-0.9.0-win-x64.zip` 与 `SHA256SUMS.txt`，用
-   `Get-FileHash .\InputFlow-0.9.0-win-x64.zip -Algorithm SHA256` 核对发布页校验和。
-2. 将整个 zip 解压到一个普通用户可写目录。不要只复制两个 EXE；包内 DLL、资源和许可文件必须保持完整。
-3. 运行 `inputflow-agent.exe`。它会在通知区域显示 InputFlow 图标。
-4. 双击托盘图标或从托盘菜单选择 **Open Settings**。
-5. 首次启动没有启用的演示规则，不会主动拦截正常输入。
+1. 获取便携 ZIP 与随附的 `SHA256SUMS.txt`，用
+   `Get-FileHash .\InputFlow-0.9.0-win-x64.zip -Algorithm SHA256` 核对校验和。
+2. 将整个 ZIP 解压到普通用户可写目录，保持程序文件和资源完整。
+3. 双击 `InputFlow.exe`。启动器检查文件和运行环境，启动或复用 Agent，再打开设置。
+   如弹窗列出问题，处理对应项目后再次双击。
+4. 关闭设置后，Agent 仍留在通知区域，可从托盘重新打开设置。首次启动没有启用的演示规则。
 
-本包面向 Windows x64，声明的最低系统版本为 Windows 10 build 17763；首版实际分发验收范围以发布
-说明列出的系统为准。目录包同时携带 .NET 与 Windows App SDK 运行组件，无需单独安装这两项；
-但必须安装 Microsoft Visual C++ Redistributable 2015–2022 x64：
-<https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist>。本版未签名；系统如显示来源或
-信誉提醒，请核对发布页 SHA-256，不要关闭系统保护。
+带启动器的便携包面向原生 Windows x64，最低 build 为 17763，适用范围还取决于各运行时支持的
+Windows 版本。需要兼容的 .NET 10 Desktop Runtime x64、与 Windows App SDK 2.5.1 兼容的
+Windows App Runtime x64，以及 Microsoft Visual C++ Redistributable x64（`VCRUNTIME140.dll`）。
+ZIP 保留 Settings 引导文件、应用资源和许可证。`package-manifest.json` 记录该构建的入口和依赖。
+
+已发布的首个 v0.9.0 ZIP 通过 `inputflow-agent.exe` 启动，再从托盘选择 **Open Settings**。
+该包及其内置运行时以对应发行说明为准。
 
 ## 显示语言与 Narrator
 

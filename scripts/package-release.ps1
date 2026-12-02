@@ -51,9 +51,10 @@ $agentVersion = $agentVersionMatch.Matches[0].Groups[1].Value
 $settingsVersionNode = $settingsXml.SelectSingleNode('/Project/PropertyGroup/Version')
 if ($null -eq $settingsVersionNode) { throw 'Unable to read the Settings version.' }
 $settingsVersion = $settingsVersionNode.InnerText.Trim()
-$windowsAppSdkNode = $settingsXml.SelectSingleNode('/Project/ItemGroup/PackageReference[@Include="Microsoft.WindowsAppSDK"]/@Version')
+$windowsAppSdkNode = $settingsXml.SelectSingleNode('/Project/PropertyGroup/InputFlowWindowsAppSdkVersion')
 if ($null -eq $windowsAppSdkNode) { throw 'Unable to read the Windows App SDK version.' }
-$windowsAppSdkVersion = $windowsAppSdkNode.Value.Trim()
+$windowsAppSdkVersion = $windowsAppSdkNode.InnerText.Trim()
+$buildToolsVersion = $settingsXml.SelectSingleNode('/Project/ItemGroup/PackageReference[@Include="Microsoft.Windows.SDK.BuildTools"]/@Version').Value
 $targetFrameworkNode = $settingsXml.SelectSingleNode('/Project/PropertyGroup/TargetFramework')
 $targetPlatformMinVersionNode = $settingsXml.SelectSingleNode('/Project/PropertyGroup/TargetPlatformMinVersion')
 if ($null -eq $targetFrameworkNode -or $null -eq $targetPlatformMinVersionNode) {
@@ -91,9 +92,9 @@ $cargoMetadataJson = (& cargo metadata --format-version 1 --locked) | Out-String
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read locked Cargo metadata.' }
 $cargoMetadata = $cargoMetadataJson | ConvertFrom-Json
 $workspacePackages = @($cargoMetadata.packages | Where-Object { $cargoMetadata.workspace_members -contains $_.id })
-$mismatchedPackages = @($workspacePackages | Where-Object { $_.version -ne $version })
-if ($mismatchedPackages.Count -ne 0) {
-    throw "Rust workspace version mismatch: $($mismatchedPackages.name -join ', ')"
+$productPackages = @($workspacePackages | Where-Object { $_.name -in @('inputflow-agent', 'inputflow-launcher') })
+if ($productPackages.Count -ne 2 -or @($productPackages | Where-Object { $_.version -ne $version }).Count -ne 0) {
+    throw "The Agent and launcher must both have product version $version."
 }
 
 $commit = (& git -C $repoRoot rev-parse HEAD).Trim()
@@ -128,6 +129,28 @@ function Remove-ExistingOutput([string]$Path) {
 function Invoke-Checked([string]$Label, [scriptblock]$Command) {
     & $Command
     if ($LASTEXITCODE -ne 0) { throw "$Label failed with exit code $LASTEXITCODE." }
+}
+
+function Invoke-BoundedProcess([string]$Label, [string]$Executable, [string]$Arguments = '') {
+    Write-Host "==> $Label"
+    $start = [System.Diagnostics.ProcessStartInfo]::new($Executable, $Arguments)
+    $start.WorkingDirectory = $stagingPackage
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardError = $true
+    $process = [System.Diagnostics.Process]::Start($start)
+    try {
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(30000)) {
+            $process.Kill()
+            throw "$Label timed out."
+        }
+        if ($process.ExitCode -ne 0) {
+            $detail = if ($stderr.Wait(1000)) { $stderr.Result.Trim() } else { '' }
+            throw ("$Label failed with exit code $($process.ExitCode).`n$detail").Trim()
+        }
+    }
+    finally { $process.Dispose() }
 }
 
 function Get-PeMachine([string]$Path) {
@@ -200,18 +223,28 @@ try {
         '-c', 'Release',
         '-r', 'win-x64',
         '-p:PublishProfile=win-x64',
+        '-p:InputFlowPortable=true',
         '-p:DebugSymbols=false',
         '-p:DebugType=None',
         ('-p:PublishDir=' + ($stagingPackage.TrimEnd('\') + '\'))
     )
     if ($SkipRestore) { $publishArgs += '--no-restore' }
-    Invoke-Checked 'Settings self-contained publish' { & dotnet @publishArgs }
+    Invoke-Checked 'Settings framework-dependent publish' { & dotnet @publishArgs }
 
-    $agentPath = Join-Path $repoRoot 'target\release\inputflow-agent.exe'
-    if (-not (Test-Path -LiteralPath $agentPath -PathType Leaf)) {
-        throw "Release Agent is missing: $agentPath"
+    foreach ($binary in @(
+        @{ source = 'inputflow-agent.exe'; destination = 'inputflow-agent.exe' },
+        @{ source = 'inputflow-launcher.exe'; destination = 'InputFlow.exe' }
+    )) {
+        $path = Join-Path $repoRoot "target\release\$($binary.source)"
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Release executable is missing: $path" }
+        Copy-Item -LiteralPath $path -Destination (Join-Path $stagingPackage $binary.destination)
     }
-    Copy-Item -LiteralPath $agentPath -Destination (Join-Path $stagingPackage 'inputflow-agent.exe')
+
+    # Project-reference PDBs can still appear even with DebugSymbols=false.
+    Get-ChildItem -LiteralPath $stagingPackage -Filter '*.pdb' -File -Recurse |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+    $startupFiles = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse |
+        ForEach-Object { $_.FullName.Substring($stagingPackage.Length + 1).Replace('\', '/') })
 
     foreach ($name in @(
         'Manage-InputFlow-Autostart.ps1',
@@ -221,8 +254,11 @@ try {
     )) {
         Copy-Item -LiteralPath (Join-Path $repoRoot "scripts\distribution\$name") -Destination $stagingPackage
     }
-    Copy-Item -LiteralPath $englishUserGuide -Destination (Join-Path $stagingPackage 'README.md')
-    Copy-Item -LiteralPath $chineseUserGuide -Destination (Join-Path $stagingPackage 'README.zh-CN.md')
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    [System.IO.File]::WriteAllText((Join-Path $stagingPackage 'README.md'),
+        ([System.IO.File]::ReadAllText($englishUserGuide).Replace('(USER_GUIDE.md)', '(README.zh-CN.md)')), $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $stagingPackage 'README.zh-CN.md'),
+        ([System.IO.File]::ReadAllText($chineseUserGuide).Replace('(USER_GUIDE.en-US.md)', '(README.md)')), $utf8)
     Copy-Item -LiteralPath $releaseNotes -Destination (Join-Path $stagingPackage 'RELEASE_NOTES.md')
     Copy-Item -LiteralPath $projectLicense -Destination (Join-Path $stagingPackage 'LICENSE.txt')
     Copy-Item -LiteralPath $thirdPartyNotices -Destination (Join-Path $stagingPackage 'THIRD-PARTY-NOTICES.txt')
@@ -243,95 +279,120 @@ try {
         throw "The .NET installation has no redistributable legal files: $dotnetRoot"
     }
 
-    $assetsPath = Join-Path (Split-Path -Parent $settingsProject) 'obj\project.assets.json'
+    $assetsPath = Join-Path (Split-Path -Parent $settingsProject) 'obj\portable\project.assets.json'
     if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) {
         throw "NuGet assets are missing after publish: $assetsPath"
     }
     $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
-    $nugetRoot = if ([string]::IsNullOrWhiteSpace($env:NUGET_PACKAGES)) {
-        Join-Path $env:USERPROFILE '.nuget\packages'
-    } else {
-        $env:NUGET_PACKAGES
-    }
-    $windowsAppSdkLegalCopied = $false
+    $packageFolders = @($assets.packageFolders.PSObject.Properties.Name)
+    $windowsAppSdkRuntimeSource = $null
+    $buildToolsSource = $null
     foreach ($library in $assets.libraries.PSObject.Properties) {
         if ($library.Value.type -ne 'package') { continue }
-        $packageSource = Join-Path $nugetRoot ($library.Value.path -replace '/', '\')
-        if (-not (Test-Path -LiteralPath $packageSource -PathType Container)) {
-            throw "Restored NuGet package directory is missing: $packageSource"
-        }
+        $packageSource = $packageFolders |
+            ForEach-Object { Join-Path $_ ($library.Value.path -replace '/', '\') } |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
+            Select-Object -First 1
+        if (-not $packageSource) { throw "Restored NuGet package directory is missing: $($library.Name)" }
         $packageDirectoryName = ($library.Name -replace '/', '-' -replace '[^A-Za-z0-9._-]', '_')
         $packageLicenseDirectory = Join-Path (Join-Path $licensesRoot 'NuGet') $packageDirectoryName
         $copied = Copy-LegalFiles $packageSource $packageLicenseDirectory
-        if ($library.Name -match '^Microsoft\.WindowsAppSDK/' -and $copied) {
-            $windowsAppSdkLegalCopied = $true
+        if ($library.Name -eq "Microsoft.WindowsAppSDK.Runtime/$windowsAppSdkVersion" -and $copied) {
+            $windowsAppSdkRuntimeSource = $packageSource
+        }
+        if ($library.Name -eq "Microsoft.Windows.SDK.BuildTools/$buildToolsVersion") {
+            $buildToolsSource = $packageSource
         }
     }
-    if (-not $windowsAppSdkLegalCopied) {
-        throw 'Microsoft.WindowsAppSDK license and notice files were not copied from the restored package.'
+    if (-not $windowsAppSdkRuntimeSource -or -not $buildToolsSource) {
+        throw 'The pinned Windows App SDK Runtime legal files or Windows SDK BuildTools were not found.'
+    }
+    $versionHeader = Get-Content -LiteralPath (Join-Path $windowsAppSdkRuntimeSource 'include\WindowsAppSDK-VersionInfo.h') -Raw
+    $releaseMajorMinor = [regex]::Match($versionHeader, '(?m)^#define WINDOWSAPPSDK_RELEASE_MAJORMINOR\s+0x([0-9A-Fa-f]+)')
+    $versionTag = [regex]::Match($versionHeader, '(?m)^#define WINDOWSAPPSDK_RELEASE_VERSION_TAG_W\s+L"([^"]*)"')
+    $minimumRuntimeVersion = [regex]::Match($versionHeader, '(?m)^#define WINDOWSAPPSDK_RUNTIME_VERSION_UINT64\s+0x([0-9A-Fa-f]+)')
+    if (-not ($releaseMajorMinor.Success -and $versionTag.Success -and $minimumRuntimeVersion.Success)) {
+        throw 'The Windows App SDK Bootstrap arguments could not be read from the restored version header.'
     }
 
-    # Project-reference PDBs are emitted even when the root publish profile has
-    # DebugSymbols=false. They are not part of the public binary package.
-    Get-ChildItem -LiteralPath $stagingPackage -Filter '*.pdb' -File -Recurse |
-        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
-
     $required = @(
+        'InputFlow.exe',
         'inputflow-agent.exe',
         'InputFlow.Settings.exe',
+        'InputFlow.Settings.dll',
+        'InputFlow.Settings.deps.json',
         'InputFlow.Settings.pri',
         'InputFlow.Settings.runtimeconfig.json',
+        'Assets/AppIcon.ico',
         'README.md',
         'README.zh-CN.md',
         'RELEASE_NOTES.md',
         'LICENSE.txt',
         'THIRD-PARTY-NOTICES.txt',
-        'coreclr.dll',
-        'hostfxr.dll',
-        'Microsoft.WindowsAppRuntime.dll',
-        'Microsoft.WindowsAppRuntime.Bootstrap.dll'
+        'nethost.dll',
+        'Microsoft.WindowsAppRuntime.Bootstrap.dll',
+        'Microsoft.WindowsAppRuntime.Bootstrap.Net.dll'
     )
     foreach ($name in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $stagingPackage $name) -PathType Leaf)) {
             throw "Required package file is missing: $name"
         }
     }
-    foreach ($language in @('en-US', 'zh-CN')) {
-        $previousSmokeLanguage = $env:INPUTFLOW_LOCALIZATION_SMOKE
-        try {
-            $env:INPUTFLOW_LOCALIZATION_SMOKE = $language
-            $settingsSmoke = Start-Process `
-                -FilePath (Join-Path $stagingPackage 'InputFlow.Settings.exe') `
-                -WorkingDirectory $stagingPackage `
-                -WindowStyle Hidden `
-                -Wait `
-                -PassThru
-            if ($settingsSmoke.ExitCode -ne 0) {
-                throw "Published Settings $language localization smoke failed with exit code $($settingsSmoke.ExitCode)."
-            }
-        }
-        finally {
-            if ($null -eq $previousSmokeLanguage) {
-                Remove-Item Env:INPUTFLOW_LOCALIZATION_SMOKE -ErrorAction SilentlyContinue
-            }
-            else {
-                $env:INPUTFLOW_LOCALIZATION_SMOKE = $previousSmokeLanguage
-            }
+    $nativeFiles = @(
+        'InputFlow.exe', 'inputflow-agent.exe', 'InputFlow.Settings.exe', 'nethost.dll',
+        'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'WebView2Loader.dll'
+    )
+    foreach ($name in $nativeFiles) {
+        $path = Join-Path $stagingPackage $name
+        if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Get-PeMachine $path) -ne 0x8664) {
+            throw "Native executable or library must be PE x64: $name"
         }
     }
-    if ((Get-PeMachine (Join-Path $stagingPackage 'inputflow-agent.exe')) -ne 0x8664 -or
-        (Get-PeMachine (Join-Path $stagingPackage 'InputFlow.Settings.exe')) -ne 0x8664) {
-        throw 'Both product executables must be PE x64 (0x8664).'
+    $runtimeConfig = Get-Content -LiteralPath (Join-Path $stagingPackage 'InputFlow.Settings.runtimeconfig.json') -Raw | ConvertFrom-Json
+    $desktop = @($runtimeConfig.runtimeOptions.frameworks | Where-Object Name -eq 'Microsoft.WindowsDesktop.App')
+    if ($desktop.Count -ne 1 -or $desktop[0].version -notmatch '^10\.' -or $runtimeConfig.runtimeOptions.includedFrameworks) {
+        throw 'Settings must publish with an external .NET 10 Desktop Runtime framework reference.'
+    }
+    $priTool = Get-ChildItem -LiteralPath (Join-Path $buildToolsSource 'bin') -Filter makepri.exe -File -Recurse |
+        Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
+    if (-not $priTool) { throw 'The x64 Windows SDK PRI inspection tool was not found.' }
+    $priDump = Join-Path $stagingRoot 'settings-pri.xml'
+    Invoke-Checked 'Settings PRI inspection' {
+        & $priTool.FullName dump /if (Join-Path $stagingPackage 'InputFlow.Settings.pri') /of $priDump /o | Out-Null
+    }
+    $pri = [System.Xml.XmlDocument]::new()
+    $pri.Load($priDump)
+    foreach ($xbf in @('App.xbf', 'MainWindow.xbf', 'MainPage.xbf', 'LocalizationProbe.xbf', 'TouchpadManagerPage.xbf', 'KeyPicker.xbf')) {
+        if (-not $pri.SelectSingleNode("//NamedResource[@name='$xbf']/Candidate[@type='EmbeddedData']")) {
+            throw "Compiled XAML resource is missing from the Settings PRI: $xbf"
+        }
+    }
+    foreach ($asset in $pri.SelectNodes("//ResourceMapSubtree[@name='Files']//Candidate[@type='Path']/Value")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $stagingPackage $asset.InnerText) -PathType Leaf)) {
+            throw "File referenced by the Settings PRI is missing: $($asset.InnerText)"
+        }
+    }
+    $languageQualifiers = $pri.SelectSingleNode('/PriInfo/ResourceMap/Qualifiers/Language')
+    if (-not $languageQualifiers -or ($languageQualifiers.InnerText -split ',') -notcontains 'en-US' -or
+        ($languageQualifiers.InnerText -split ',') -notcontains 'zh-CN') {
+        throw 'The Settings PRI must contain both en-US and zh-CN resources.'
     }
     $settingsFileVersion = (Get-Item -LiteralPath (Join-Path $stagingPackage 'InputFlow.Settings.exe')).VersionInfo.FileVersion
     if ($settingsFileVersion -ne $numericVersion) {
         throw "Published Settings file version must be $numericVersion, found $settingsFileVersion."
     }
     $forbidden = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse | Where-Object {
-        $_.Extension -ieq '.pdb' -or $_.Name -ieq 'config.json' -or $_.Name -ieq 'agent.log'
+        $_.Extension -in @('.pdb', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle') -or
+        $_.Name -in @(
+            'config.json', 'agent.log', 'dotnet.exe', 'hostfxr.dll', 'hostpolicy.dll',
+            'coreclr.dll', 'clrjit.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll',
+            'Microsoft.WindowsAppRuntime.dll', 'Microsoft.UI.Xaml.dll', 'Microsoft.UI.Xaml.Controls.dll',
+            'MRM.dll', 'resources.pri', 'onnxruntime.dll', 'DirectML.dll'
+        ) -or $_.Name -match '^(vc_redist|vcredist|windowsappruntimeinstall|windowsdesktop-runtime|dotnet-runtime|dotnet-sdk).*\.exe$' -or
+        $_.Name -match '^(vcruntime|msvcp|concrt|vccorlib|ucrtbase|api-ms-win-crt-).*\.dll$'
     })
     if ($forbidden.Count -ne 0) {
-        throw "Forbidden private or debug files entered the package: $($forbidden.FullName -join ', ')"
+        throw "Forbidden runtime, installer, private or debug files entered the package: $($forbidden.FullName -join ', ')"
     }
     $embeddedPrivatePaths = @(Find-EmbeddedPrivatePaths $stagingPackage @($repoRoot, $env:USERPROFILE))
     if ($embeddedPrivatePaths.Count -ne 0) {
@@ -355,10 +416,23 @@ try {
         project_license = 'MIT'
         legal_notices = 'THIRD-PARTY-NOTICES.txt and Licenses/'
         deployment = 'unpackaged-portable-directory'
-        dotnet_self_contained = $true
-        windows_app_sdk_self_contained = $true
+        entry_point = 'InputFlow.exe'
+        agent_entry_point = 'inputflow-agent.exe'
+        settings_entry_point = 'InputFlow.Settings.exe'
+        startup_files = $startupFiles
+        dotnet_self_contained = $false
+        windows_app_sdk_self_contained = $false
         windows_app_sdk_version = $windowsAppSdkVersion
-        external_runtime_requirement = 'Microsoft Visual C++ Redistributable 2015-2022 x64 (VCRUNTIME140.dll)'
+        windows_app_bootstrap = [ordered]@{
+            release_major_minor = [Convert]::ToUInt32($releaseMajorMinor.Groups[1].Value, 16)
+            version_tag = $versionTag.Groups[1].Value
+            minimum_version = [Convert]::ToUInt64($minimumRuntimeVersion.Groups[1].Value, 16)
+        }
+        external_runtime_requirements = [ordered]@{
+            dotnet_desktop_x64 = $desktop[0].version + ' (see InputFlow.Settings.runtimeconfig.json for roll-forward)'
+            windows_app_x64 = "$windowsAppSdkVersion-compatible (Windows App SDK Bootstrap resolution)"
+            visual_cpp_x64 = 'Microsoft Visual C++ Redistributable (VCRUNTIME140.dll)'
+        }
         target_framework = $targetFramework
         target_platform_min_version = $targetPlatformMinVersion
         publish_trimmed = $false
@@ -371,13 +445,35 @@ try {
         ($manifest | ConvertTo-Json -Depth 5),
         [System.Text.UTF8Encoding]::new($false))
 
+    Invoke-BoundedProcess 'Portable launcher dependency preflight' (Join-Path $stagingPackage 'InputFlow.exe') '--check-only'
+    $previousSmokeLanguage = $env:INPUTFLOW_LOCALIZATION_SMOKE
+    $previousDotnetGui = $env:DOTNET_DISABLE_GUI_ERRORS
+    $previousBootstrapGui = $env:MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI
+    try {
+        $env:DOTNET_DISABLE_GUI_ERRORS = '1'
+        $env:MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI = $null
+        foreach ($language in @('en-US', 'zh-CN')) {
+            $env:INPUTFLOW_LOCALIZATION_SMOKE = $language
+            Invoke-BoundedProcess "Published Settings $language localization smoke" (Join-Path $stagingPackage 'InputFlow.Settings.exe')
+        }
+    }
+    finally {
+        $env:INPUTFLOW_LOCALIZATION_SMOKE = $previousSmokeLanguage
+        $env:DOTNET_DISABLE_GUI_ERRORS = $previousDotnetGui
+        $env:MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI = $previousBootstrapGui
+    }
+
     Move-Item -LiteralPath $stagingPackage -Destination $packageDirectory
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory(
-        $packageDirectory,
-        $zipPath,
-        [System.IO.Compression.CompressionLevel]::Optimal,
-        $true)
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $packageDirectory -File -Recurse) {
+            $entry = $file.FullName.Substring($packageDirectory.Length + 1).Replace('\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    }
+    finally { $archive.Dispose() }
     $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
     $checksumLine = "$zipHash  $([System.IO.Path]::GetFileName($zipPath))`r`n"
     [System.IO.File]::WriteAllText($checksumPath, $checksumLine, [System.Text.UTF8Encoding]::new($false))

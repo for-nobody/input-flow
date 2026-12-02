@@ -1,26 +1,29 @@
-# InputFlow v0.9.0 User Guide (Windows x64 Public Preview)
+# InputFlow User Guide (Windows x64 Portable Package)
 
 [English](USER_GUIDE.en-US.md) | [简体中文](USER_GUIDE.md)
 
 InputFlow is a local keyboard and mouse combination tool. `inputflow-agent.exe` owns the tray icon,
 input hooks, formal configuration, and IPC. `InputFlow.Settings.exe` runs only while you configure the
-application. This first version is a public preview and has not completed 24-hour or 72-hour endurance tests.
+application. The public preview has yet to complete 24-hour or 72-hour endurance tests.
 
 ## First run
 
-1. Download `InputFlow-0.9.0-win-x64.zip` and `SHA256SUMS.txt`. Verify the published checksum with
+1. Get the portable ZIP and its `SHA256SUMS.txt`. Verify the supplied checksum with
    `Get-FileHash .\InputFlow-0.9.0-win-x64.zip -Algorithm SHA256`.
-2. Extract the complete zip into a normal user-writable directory. Do not copy only the two executable files;
-   the DLLs, resource PRI, documentation, and license files must remain together.
-3. Run `inputflow-agent.exe`. The InputFlow icon appears in the notification area.
-4. Double-click the tray icon, or select **Open Settings** from its menu.
-5. A first run has no enabled sample rules, so it does not intercept ordinary input.
+2. Extract the complete ZIP into a user-writable directory. Keep the application files and resources together.
+3. Double-click `InputFlow.exe`. It checks the files and runtimes, starts or reuses the Agent, and opens Settings.
+   If it reports a problem, resolve the listed item and run it again.
+4. Close Settings when done. The Agent stays in the notification area and can reopen Settings from its tray menu.
+   A first run has no sample rules enabled.
 
-The package targets Windows x64 and declares Windows 10 build 17763 as its minimum. The release notes define
-the Windows builds actually covered by distribution testing. The directory carries self-contained .NET and
-Windows App SDK components, but Microsoft Visual C++ Redistributable 2015–2022 x64 is still required. This
-version is unsigned; if Windows shows a source or reputation warning, verify the published SHA-256 rather than
-disabling system protection.
+The portable launcher package targets native Windows x64, starting at Windows 10 build 17763 within the
+runtimes' supported Windows releases. It requires a compatible .NET 10 Desktop Runtime x64, a Windows App
+Runtime x64 compatible with Windows App SDK 2.5.1, and Microsoft Visual C++ Redistributable x64
+(`VCRUNTIME140.dll`). The ZIP carries the Settings bootstrap files, app resources and license files.
+`package-manifest.json` identifies the entry points and requirements for this build.
+
+The originally published v0.9.0 ZIP uses `inputflow-agent.exe` followed by **Open Settings** from its tray menu.
+Its release notes describe that artifact and its bundled runtimes.
 
 ## Display language and Narrator
 

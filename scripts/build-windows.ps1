@@ -70,7 +70,7 @@ function Invoke-Checked {
     }
 }
 
-function Invoke-ReleaseAgentBuild {
+function Invoke-ReleaseNativeBuild {
     $separator = [string][char]0x1f
     $originalEncodedFlags = $env:CARGO_ENCODED_RUSTFLAGS
     $encodedFlags = @()
@@ -88,7 +88,11 @@ function Invoke-ReleaseAgentBuild {
 
     try {
         $env:CARGO_ENCODED_RUSTFLAGS = $encodedFlags -join $separator
-        cargo build -p inputflow-agent --release
+        Invoke-Checked { cargo build -p inputflow-agent --release } 'Release Agent build'
+        # The launcher must run before any shared Visual C++ runtime is installed.
+        Invoke-Checked {
+            cargo rustc -p inputflow-launcher --release -- -C target-feature=+crt-static
+        } 'Release launcher build with static CRT'
     }
     finally {
         if ($null -eq $originalEncodedFlags) {
@@ -108,7 +112,7 @@ try {
     Invoke-Checked { cargo test --workspace } 'Rust workspace tests'
     Invoke-Checked { cargo clippy --workspace --all-targets -- -D warnings } 'Rust Clippy'
     Invoke-Checked { cargo build -p probe-cli } 'probe-cli build'
-    Invoke-Checked { Invoke-ReleaseAgentBuild } 'Release agent build with private-path remapping'
+    Invoke-ReleaseNativeBuild
     Invoke-Checked {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\scripts\test-localization.ps1'
     } 'WinUI localization resource contract'

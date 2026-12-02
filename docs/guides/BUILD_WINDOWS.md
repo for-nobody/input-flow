@@ -9,9 +9,9 @@
 本文记录可重复的开发构建、运行依赖和 H／RC 发布构建约束，不维护阶段状态或测试计数。历史
 环境和命令用于复现当前工程；执行新验证时把实际结果写入对应 `docs/records/` 文件。
 
-RC-01 起，普通 WinUI 开发构建与 H／RC 发布 profile 都使用 Windows App SDK self-contained；正式
-publish 另外固定 .NET self-contained。开发构建成功仍不代表自启动、升级／移除或干净环境已经
-验收，当前事实以 H 记录为准。
+普通 WinUI 开发构建继续使用 Windows App SDK self-contained。带启动器的便携包以 framework-dependent
+方式发布，使用系统共享 .NET Desktop Runtime 和 Windows App Runtime。已发布的首版采用双自包含，
+对应的分发证据保存在 H／RC 归档。
 
 ## 1. 目标产物与职责
 
@@ -20,6 +20,7 @@ publish 另外固定 .NET self-contained。开发构建成功仍不代表自启�
 | `probe-cli.exe` | Rust + Win32 | M1–M6 诊断原型，可构建和完成无输入 lifecycle smoke |
 | `inputflow-agent.exe` | 纯 Rust + `windows-sys` + Win32 | M7 Phase D 已接入安全 Named Pipe；Hook/runtime、托盘、单实例、配置热应用、capture 与事件订阅均由 agent 权威实现 |
 | `InputFlow.Settings.exe` | C# + WinUI 3 + Windows App SDK | Agent 状态、Schema v8 草稿、规则编辑、实验性触控板面板和画布、录制、保存核对和单实例 |
+| `InputFlow.exe` | Rust + Win32 | 便携包入口。检查依赖，等待 Agent IPC 就绪，打开或唤起 Settings |
 
 禁止把 Tauri、React、Node.js、npm、WebView2 或 Electron 加入 M7 构建链。WinUI 3 设置程序不得安装 Hook，也不得嵌入 agent 进程。
 
@@ -82,8 +83,8 @@ apps/settings-winui/
 - `TargetPlatformMinVersion=10.0.17763.0`
 - Windows App SDK 2.5.1 与 Windows SDK BuildTools 10.0.28000.2705
 - `WindowsPackageType=None`：unpackaged
-- 普通 Debug／Release 构建和发布 profile 均为 `WindowsAppSDKSelfContained=true`，保证本地化 PRI
-  runtime smoke 不依赖机器上另装同版 Windows App Runtime；发布 profile 另设 `PublishSelfContained=true`
+- 普通 Debug／Release 构建使用 `WindowsAppSDKSelfContained=true`，可独立执行本地化 PRI smoke。
+  便携发布通过 `InputFlowPortable=true` 分离应用的构建与还原目录
 - `DefaultLanguage=en-US`；`Strings/en-US` 与 `Strings/zh-CN` 通过项目 PRI 提供 Settings 资源
 - Phase A 工程范围固定为 x64；x86/ARM64 尚未纳入支持范围
 
@@ -125,8 +126,8 @@ Phase E 实测观察到标题为 `InputFlow 设置` 的原生窗口和真实 `ph
 | 组合 | 本机证据 | 代价/限制 | 当前状态 |
 |---|---|---|---|
 | Packaged + framework-dependent | restore/build 成功；模板的 packaged 启动工具明确报 Developer Mode 未启用 | 开发启动需 Developer Mode/包注册；本轮没有管理员权限启用，故启动未验证 | 不选；保留为未来安装/分发评估项 |
-| Unpackaged + self-contained | 独立构建成功；双语 PRI、Debug／Release 和发布目录运行 smoke 通过 | 输出携带运行组件，体积和更新责任更大 | **当前开发／发布基线**；正式包同时为 .NET self-contained |
-| Unpackaged + framework-dependent | Phase A 安装 Windows App Runtime 2.5.1 x64 后曾通过 Debug/Release 启动 | 目标机必须具备匹配的 .NET Desktop Runtime 和 Windows App Runtime | 历史开发基线；RC-01 后不再是项目默认构建配置 |
+| Unpackaged + self-contained | 独立构建、双语 PRI、Debug／Release 和首版发布目录运行 smoke | 输出携带运行组件，体积和更新责任更大 | 当前开发基线、已发布首版分发模式 |
+| Unpackaged + framework-dependent | Phase A 曾在安装 Windows App Runtime 2.5.1 x64 后运行；便携启动器候选另有执行记录 | 目标机提供匹配的 .NET Desktop Runtime 和 Windows App Runtime | 当前便携包构建模式 |
 
 该选择只固定 Phase A 开发基线，不等于最终安装器方案已经完成。干净测试机的首次安装、升级、卸载和缺少运行库时的用户体验均未执行。`Package.appxmanifest` 作为官方模板源文件保留，但 `WindowsPackageType=None` 时不参与当前运行路径。
 
@@ -213,11 +214,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-windows.ps
 - Visual C++ 文件再分发：https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
 - Rust Windows bindings：https://github.com/microsoft/windows-rs
 
-## 11. H／RC 发布构建
+## 11. 便携 ZIP 构建
 
 首版实施依据已归档于 [`../archive/first-release/FIRST_RELEASE.md`](../archive/first-release/FIRST_RELEASE.md)，
 并遵循 [`../decisions/ADR-009-首版分发与用户生命周期.md`](../decisions/ADR-009-首版分发与用户生命周期.md)。
-首版采用 unpackaged Windows x64 便携目录；独立 installer／MSIX／签名不属于默认首版范围。
+当前打包入口生成带启动器的 unpackaged Windows x64 便携候选。
 
 统一入口（默认先执行第 8 节完整门槛）：
 
@@ -225,7 +226,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-windows.ps
 .\scripts\package-release.ps1
 ```
 
-已完成 restore 时可用 `-SkipRestore`；替换已存在的同版本输出必须显式用 `-Force`。只有调用者刚刚
+已完成开发和便携发布两种 restore 时可用 `-SkipRestore`；替换已存在的同版本输出必须显式用 `-Force`。只有调用者刚刚
 完成同一工作树的完整门槛时才使用 `-SkipBuild`。输出位于 `target\distribution`，包含版本目录、zip
 和 `SHA256SUMS.txt`；输出根必须位于仓库内，已有输出默认拒绝覆盖。
 
@@ -240,19 +241,21 @@ Settings 的实际 publish 命令由脚本针对具体项目和 profile 执行�
 
 ```powershell
 dotnet publish .\apps\settings-winui\InputFlow.Settings\InputFlow.Settings.csproj `
-  -c Release -r win-x64 -p:PublishProfile=win-x64
+  -c Release -r win-x64 -p:PublishProfile=win-x64 -p:InputFlowPortable=true
 ```
 
-`win-x64.pubxml` 固定 `PublishSelfContained=true`、`WindowsAppSDKSelfContained=true`，并关闭 trim、
-single-file、AOT 和 ReadyToRun。Windows App SDK 2.5.1 当前会生成项目 PRI 但遗漏出 publish 目录；
+`win-x64.pubxml` 固定 `PublishSelfContained=false`、`WindowsAppSDKSelfContained=false`，并关闭 trim、
+single-file、AOT 和 ReadyToRun。Windows App SDK 2.5.1 会生成项目 PRI，项目显式补齐 publish 输出；
 缺少 `InputFlow.Settings.pri` 会导致 Settings 延迟以 `0xc000027b` 崩溃。项目中的
 `AddInputFlowProjectPriToPublish` target 仅把已生成 PRI 加入发布清单，且在 SDK 自行修复后可移除。打包脚本
-要求 `InputFlow.Settings.pri`、英语 `README.md` 和中文 `README.zh-CN.md` 均存在，并在 staging 目录直接
-运行 en-US／zh-CN 资源 smoke；任一失败时不会提升为最终目录或 ZIP。
+验证 PRI 两种语言、内嵌 XBF、文件资源与 x64 原生程序，并在 staging 目录执行启动器依赖检查和
+en-US／zh-CN 资源 smoke。
 
-发布目录必须保留全部 UI DLL、XBF、PRI 和运行组件，Agent 与 `InputFlow.Settings.exe` 同目录。Agent
-PE x64 imports 已核对：除 Windows 系统 API 外需要中央安装的 `VCRUNTIME140.dll`，因此目标机必须安装
-Microsoft Visual C++ Redistributable 2015–2022 x64；不得从开发机或 System32 复制该 DLL 入包。
+根目录的 `InputFlow.exe` 由 Windows 构建脚本静态链接 CRT。Agent 与 `InputFlow.Settings.exe` 同目录，
+登录自启动仍使用 Agent。目标机提供 .NET 10 Desktop Runtime x64、与 Windows App SDK 2.5.1 兼容的
+Windows App Runtime x64 和 Microsoft Visual C++ Redistributable x64（`VCRUNTIME140.dll`）。
+包内引导组件为 `nethost.dll` 以及 Windows App SDK 原生／托管 Bootstrap；打包器排除完整运行时和安装器。
+启动器验收环境及结果见[便携包执行记录](../records/PORTABLE_LAUNCHER.md)。
 
 正式数据继续位于 `%LOCALAPPDATA%\InputFlow`，包内不含配置、日志或 PDB。Release Agent 会重映射
 Rust 诊断源路径，Release WinUI 项目关闭 CodeView/PDB 路径；打包器还会扫描包内文件并拒绝仓库或

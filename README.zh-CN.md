@@ -16,6 +16,8 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 验收进度见[当前状态](docs/status/CURRENT_STATUS.md)，Stage 1～6
 证据见[触控板归档](docs/archive/touchpad/README.md)。G-POST 已延期，正式长测尚未执行。
 
+开发版便携 ZIP 改用原生 `InputFlow.exe` 和系统共享 x64 运行时。候选验证见[便携包启动器记录](docs/records/PORTABLE_LAUNCHER.md)。
+
 ## 架构与安全边界
 
 - `inputflow-agent.exe` 是唯一的 Hook、托盘、规则运行时、正式配置和 IPC 服务所有者。

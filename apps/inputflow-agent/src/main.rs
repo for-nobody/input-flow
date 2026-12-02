@@ -14,19 +14,19 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use inputflow_runtime::{ApplyOutcome, CaptureOutcome, Runtime, RuntimeOptions, default_data_dir};
 use inputflow_windows::platform::shell::{
-    SingleInstance, SingleInstanceGuard, TrayEvent, TrayHandle, allow_settings_foreground,
-    notify_settings_error, show_settings_error,
+    AGENT_INSTANCE_NAME, SingleInstance, SingleInstanceGuard, TrayEvent, TrayHandle,
+    allow_settings_foreground, notify_settings_error, show_settings_error,
 };
 
 use crate::ipc::AgentIpc;
 
-const INSTANCE_NAME: &str = "Local\\InputFlow.Agent.v1";
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Args {
     config_path: PathBuf,
     settings_path: Option<PathBuf>,
+    launcher_start: bool,
     debug_input: bool,
     observe_touchpad: bool,
     observe_numpad: bool,
@@ -97,13 +97,16 @@ fn main() {
         }
     };
 
-    let (instance, instance_guard) = match SingleInstanceGuard::acquire(INSTANCE_NAME) {
+    let (instance, instance_guard) = match SingleInstanceGuard::acquire(AGENT_INSTANCE_NAME) {
         Ok(result) => result,
         Err(error) => {
             eprintln!("inputflow-agent: {error}");
             std::process::exit(1);
         }
     };
+    if instance == SingleInstance::AlreadyRunning && args.launcher_start {
+        std::process::exit(4);
+    }
     let log = match AgentLog::open(instance == SingleInstance::Acquired) {
         Ok(log) => Arc::new(log),
         Err(error) => {
@@ -162,14 +165,14 @@ fn run_agent(args: Args, log: &Arc<AgentLog>) -> Result<(), String> {
         }
     }
 
-    let mut ipc = AgentIpc::start(Arc::clone(&runtime), Arc::clone(log))?;
-    log.write("INFO", &format!("ipc_ready: pipe={}", ipc.pipe_name()));
-
     let mut tray = if args.no_tray {
         None
     } else {
         Some(TrayHandle::start()?)
     };
+
+    let mut ipc = AgentIpc::start(Arc::clone(&runtime), Arc::clone(log))?;
+    log.write("INFO", &format!("ipc_ready: pipe={}", ipc.pipe_name()));
 
     if let Some(iterations) = args.smoke_iterations {
         run_smoke(&runtime, iterations, log)?;
@@ -344,6 +347,8 @@ fn launch_settings(path: &Path, log: &AgentLog) -> Result<Child, String> {
         .ok_or_else(|| format!("Settings path has no parent: `{}`", path.display()))?;
     let child = Command::new(&path)
         .current_dir(directory)
+        .env("DOTNET_DISABLE_GUI_ERRORS", "1")
+        .env_remove("MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI")
         .spawn()
         .map_err(|error| format!("failed to launch settings at `{}`: {error}", path.display()))?;
     allow_settings_foreground(child.id());
@@ -402,6 +407,7 @@ impl SettingsStart {
 fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<ParseResult, String> {
     let mut config_path = default_data_dir().join("config.json");
     let mut settings_path = None;
+    let mut launcher_start = false;
     let mut debug_input = false;
     let mut observe_touchpad = false;
     let mut observe_numpad = false;
@@ -428,6 +434,7 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<ParseResult
                         .ok_or_else(|| "--settings requires a path".to_string())?,
                 ));
             }
+            "--launcher-start" => launcher_start = true,
             "--debug-input" => debug_input = true,
             "--observe-touchpad" => observe_touchpad = true,
             "--observe-numpad" => observe_numpad = true,
@@ -460,6 +467,7 @@ fn parse_args(arguments: impl IntoIterator<Item = String>) -> Result<ParseResult
     Ok(ParseResult::Run(Args {
         config_path,
         settings_path,
+        launcher_start,
         debug_input,
         observe_touchpad,
         observe_numpad,

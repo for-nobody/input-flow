@@ -9,10 +9,10 @@ use inputflow_protocol::{
     CAPTURE_TIMEOUT_MIN_MS, CLIENT_RESPONSE_TIMEOUT_MS, CancelCaptureParams, CancelCaptureResult,
     CaptureOutcomeDto, CapturedInputDto, ConfigParams, ConfigResult, EVENT_QUEUE_CAPACITY,
     EmptyParams, ErrorBody, EventHub, EventPayload, HandlerReply, HandshakeParams, HandshakeResult,
-    MAX_FRAME_BYTES, MAX_REQUESTS_PER_CONNECTION, PROTOCOL_VERSION, PauseResult, PercentilesDto,
-    PhysicalKeyDto, ProtocolHandler, ProtocolServer, ProtocolServerHandle, ResumeResult,
-    RuntimeStageDto, SaveStageDto, StatsResult, StatusResult, ValidationResult, parse_params,
-    to_value,
+    MAX_FRAME_BYTES, MAX_REQUESTS_PER_CONNECTION, PORTABLE_LAUNCHER_CAPABILITY, PROTOCOL_VERSION,
+    PauseResult, PercentilesDto, PhysicalKeyDto, ProtocolHandler, ProtocolServer,
+    ProtocolServerHandle, ResumeResult, RuntimeStageDto, SaveStageDto, StatsResult, StatusResult,
+    ValidationResult, parse_params, to_value,
 };
 use inputflow_runtime::{
     ApplyOutcome, ApplyReconciliation, ApplyReport, CaptureOutcome, CapturedInput, PauseReport,
@@ -127,6 +127,7 @@ impl ProtocolHandler for AgentProtocolHandler {
             protocol_version: PROTOCOL_VERSION,
             schema_version: current_schema_version(),
             capabilities: vec![
+                PORTABLE_LAUNCHER_CAPABILITY.to_string(),
                 "status".to_string(),
                 format!("config_v{}", current_schema_version()),
                 "touch_click".to_string(),

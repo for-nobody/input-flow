@@ -1,0 +1,19 @@
+[package]
+name = "inputflow-launcher"
+version = "0.9.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+inputflow-config = { path = "../../crates/inputflow-config" }
+inputflow-protocol = { path = "../../crates/inputflow-protocol" }
+inputflow-windows = { path = "../../crates/inputflow-windows" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+windows-sys = { workspace = true, features = [
+    "Win32_Globalization",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_SystemInformation",
+    "Wdk_System_SystemServices",
+] }

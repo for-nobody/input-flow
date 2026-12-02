@@ -8,12 +8,15 @@
     <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <WindowsPackageType>None</WindowsPackageType>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsAppSDKSelfContained Condition="'$(InputFlowPortable)' != 'true'">true</WindowsAppSDKSelfContained>
+    <WindowsAppSDKSelfContained Condition="'$(InputFlowPortable)' == 'true'">false</WindowsAppSDKSelfContained>
+    <WindowsAppSDKBootstrapAutoInitializeOptions_None Condition="'$(InputFlowPortable)' == 'true'">true</WindowsAppSDKBootstrapAutoInitializeOptions_None>
+    <WindowsAppSDKDeploymentManagerAutoInitializeOptions_None Condition="'$(InputFlowPortable)' == 'true'">true</WindowsAppSDKDeploymentManagerAutoInitializeOptions_None>
     <EnableMsixTooling>false</EnableMsixTooling>
+    <InputFlowWindowsAppSdkVersion>2.5.1</InputFlowWindowsAppSdkVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>0.9.0</Version>
@@ -51,12 +54,19 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(InputFlowWindowsAppSdkVersion)" Condition="'$(InputFlowPortable)' != 'true'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(InputFlowPortable)' == 'true'">
+    <!-- Component versions from the pinned 2.5.1 aggregate package. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.3.9" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.1.9" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="[$(InputFlowWindowsAppSdkVersion)]" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../InputFlow.Protocol/InputFlow.Protocol.csproj" />
     <ProjectReference Include="../InputFlow.Settings.Core/InputFlow.Settings.Core.csproj" />
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" Condition="'$(InputFlowPortable)' == 'true'" />
   </ItemGroup>
 
   <!--
@@ -92,6 +102,20 @@
         <RelativePath>$(ProjectPriFileName)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+  <Target Name="AddInputFlowPortableFilesToPublish"
+          Condition="'$(InputFlowPortable)' == 'true'"
+          BeforeTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="_GetAppHostPaths">
+    <PropertyGroup>
+      <_InputFlowNetHost>$([System.IO.Path]::GetDirectoryName('$(AppHostSourcePath)'))\nethost.dll</_InputFlowNetHost>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_InputFlowNetHost)')" Text="nethost.dll was not found next to the Windows x64 apphost template." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_InputFlowNetHost)" RelativePath="nethost.dll" CopyToPublishDirectory="PreserveNewest" />
+      <!-- The PRI stores these assets as paths. AppWindow also reads AppIcon.ico directly. -->
+      <ResolvedFileToPublish Include="@(Content)" RelativePath="%(Identity)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 </Project>

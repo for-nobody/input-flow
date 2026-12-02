@@ -1,4 +1,11 @@
 <Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'InputFlow.Settings' and
+      ('$(InputFlowPortable)' == 'true' or '$(PublishProfile)' == 'win-x64' or '$(PublishProfile)' == 'win-x64.pubxml')">
+    <InputFlowPortable>true</InputFlowPortable>
+    <BaseOutputPath>bin\portable\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\portable\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <!-- Public binaries must not retain builder-local CodeView/PDB paths. -->
     <DebugSymbols>false</DebugSymbols>

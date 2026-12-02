@@ -30,6 +30,18 @@ name = "inputflow-engine"
 version = "0.9.0"
 
 [[package]]
+name = "inputflow-launcher"
+version = "0.9.0"
+dependencies = [
+ "inputflow-config",
+ "inputflow-protocol",
+ "inputflow-windows",
+ "serde",
+ "serde_json",
+ "windows-sys",
+]
+
+[[package]]
 name = "inputflow-protocol"
 version = "0.9.0"
 dependencies = [

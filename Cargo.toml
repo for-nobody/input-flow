@@ -9,6 +9,7 @@ members = [
     "crates/inputflow-protocol",
     "apps/probe-cli",
     "apps/inputflow-agent",
+    "apps/inputflow-launcher",
 ]
 
 [workspace.dependencies]

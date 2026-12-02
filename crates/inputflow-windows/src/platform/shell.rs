@@ -94,6 +94,8 @@ pub enum SingleInstance {
     AlreadyRunning,
 }
 
+pub const AGENT_INSTANCE_NAME: &str = "Local\\InputFlow.Agent.v1";
+
 pub struct SingleInstanceGuard {
     handle: *mut core::ffi::c_void,
 }

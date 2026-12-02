@@ -59,8 +59,8 @@ public partial class App : Application
 
         var coordinator = new AgentConnectionCoordinator();
         _window = new MainWindow(coordinator, ReleaseInstance);
-        SettingsInstance.RegisterWindow(WinRT.Interop.WindowNative.GetWindowHandle(_window));
         _window.Activate();
+        SettingsInstance.RegisterWindow(WinRT.Interop.WindowNative.GetWindowHandle(_window));
     }
 
     private void ReleaseInstance()

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub const PROTOCOL_VERSION: u32 = 1;
+pub const PORTABLE_LAUNCHER_CAPABILITY: &str = "portable_launcher_v1";
 pub const MAX_FRAME_BYTES: usize = 1024 * 1024;
 pub const MAX_REQUEST_ID_BYTES: usize = 128;
 pub const MAX_REQUESTS_PER_CONNECTION: usize = 4096;
