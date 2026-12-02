@@ -334,6 +334,9 @@
   <data name="TouchClickTitle.Text" xml:space="preserve">
     <value>触控点击</value>
   </data>
+  <data name="TouchClickRisk.Text" xml:space="preserve">
+    <value>实验功能，默认关闭。打字后 100 毫秒内开始的短触可能被取消，仍可能出现意外点击或焦点改变。实体按压可继续使用。</value>
+  </data>
   <data name="TouchClickEnabled.Header" xml:space="preserve">
     <value>启用触控点击</value>
   </data>

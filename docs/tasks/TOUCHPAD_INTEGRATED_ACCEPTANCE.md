@@ -2,13 +2,13 @@
 
 > 文档类型：Codex 实施任务卡
 > 适用范围：第四阶段（迁移与防误触完成后的联合验收）；不是历史 Stage 4。
-> 状态：待前置阶段验收。放置位置：`docs/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md`
+> 状态：前置阶段已归档，待独立预验收与核心安全项复验。
 
 ## 1. 目的、前置门槛和不在范围内的工作
 
 以同一份最终候选代码为基础，核对触控板设备识别、Touch Click、演示激光笔、虚拟数字/媒体/演示/自定义操作面板、设置与 Agent 共同工作时的正确性。重点补齐历史 Stage 1～6 遗留的实体测试，而不是把历史任务重新开发一遍。通过本卡不等于完成 G-POST、证明所有硬件稳定或授权发布 v1.0。图标创作独立进行；未经维护者提供正式资源与授权，不生成、改动或集成图标。保持 ZIP 便携路线，不引入安装器、不提交/推送/发布远端。
 
-开工条件：CURRENT_STATUS 已指向本任务，迁移收尾及防误触记录已完成且限制已由维护者接受；安全阻塞项必须解决。先读实际 AGENTS.md（如存在）、[治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、[项目规划](../planning/PROJECT_PLAN.md)、[触控板归档索引](../archive/touchpad/README.md)、[Windows 构建](../guides/BUILD_WINDOWS.md)、[验收工具](../guides/WINDOWS_ACCEPTANCE.md)、双语用户指南、相关 ADR 及前两阶段最终记录（若已归档，从归档索引定位）。
+当前状态已指向本卡，迁移与防误触阶段均已由维护者接受。先读实际 AGENTS.md（如存在）、[治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、[项目规划](../planning/PROJECT_PLAN.md)、[触控板归档索引](../archive/touchpad/README.md)、[Windows 构建](../guides/BUILD_WINDOWS.md)、[验收工具](../guides/WINDOWS_ACCEPTANCE.md)、双语用户指南、相关 ADR、[迁移结项](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)和[防误触结项](../archive/touchpad-accidental-activation/README.md)。后者保留第四版实体复验与 C02 剩余覆盖，核心安全阻塞项仍须按本卡门槛处理。
 
 必须逐一读取原 Stage 1A/1B、2、3、4、5、6 执行记录及任务卡，特别是 [Stage 6 最终矩阵](../archive/touchpad/records/TOUCHPAD_STAGE_6_VIRTUAL_PANEL.md#验收矩阵进度)。将每个遗留项目映射到本轮矩阵，不在本卡直接重写历史记录。若发现本卡未列出的历史未测条目，追加到实际记录并说明是否属于本轮核心或扩展兼容。
 

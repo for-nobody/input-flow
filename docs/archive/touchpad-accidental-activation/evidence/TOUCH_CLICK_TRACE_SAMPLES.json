@@ -1,0 +1,152 @@
+{
+    "description":  "Selected physical contacts associated with tagged Agent output by QPC across independent HID and target processes. Time is relative to each sample Down. Raw coordinates are HID logical units.",
+    "axes":  {
+                 "x":  {
+                           "min":  0,
+                           "max":  3996,
+                           "span_mm":  126.9
+                       },
+                 "y":  {
+                           "min":  0,
+                           "max":  2242,
+                           "span_mm":  71.2
+                       }
+             },
+    "native_single_finger_tapping":  false,
+    "samples":  [
+                    {
+                        "id":  "v4-r1-unintended",
+                        "agent_sha256":  "D63BF75116496A39FD2DF875FB6F5BD30FEE5403535429EE8AF3C4B9807476A0",
+                        "source":  "target/touchpad-hardening/c02-candidate-v4/field-20261202-203727-444e7c/R1-hid-capture.log",
+                        "association":  "Closest observed release, 11.2142 ms before tagged output. Two earlier releases were 260.5011 and 310.2759 ms before output; the passive capture does not carry Agent contact tokens.",
+                        "target_last_edit_message_to_hid_down_us":  186774.3,
+                        "intent":  "unintended",
+                        "target":  "B/left",
+                        "marked_left_pairs":  1,
+                        "destination_character_commits":  3,
+                        "frames":  [
+                                       {"elapsed_us": 0, "tip": true, "confidence": "Trusted", "x": 3726, "y": 799, "physical_button": false},
+                                       {"elapsed_us": 10979.1, "tip": true, "confidence": "Trusted", "x": 3728, "y": 803, "physical_button": false},
+                                       {"elapsed_us": 18015.3, "tip": true, "confidence": "Trusted", "x": 3734, "y": 811, "physical_button": false},
+                                       {"elapsed_us": 25126.5, "tip": true, "confidence": "Trusted", "x": 3740, "y": 820, "physical_button": false},
+                                       {"elapsed_us": 32312.4, "tip": false, "confidence": "Trusted", "x": 3740, "y": 820, "physical_button": false}
+                                   ]
+                    },
+                    {
+                        "id":  "v3-r1-unintended",
+                        "agent_sha256":  "D3EE391ECFD91892658E2B35D87943B43B50CFEC3802DA78A63B35EA0E846519",
+                        "source":  "target/touchpad-hardening/c02-candidate-v3/field-20261202-200845-852a83/hid-capture.log",
+                        "target_last_edit_message_to_hid_down_us":  23752.3,
+                        "intent":  "unintended",
+                        "target":  "B/left",
+                        "marked_left_pairs":  1,
+                        "destination_character_commits":  20,
+                        "frames":  [
+                                       {
+                                           "elapsed_us":  0,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  3486,
+                                           "y":  673,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  10163.9,
+                                           "tip":  false,
+                                           "confidence":  "Trusted",
+                                           "x":  3486,
+                                           "y":  673,
+                                           "physical_button":  false
+                                       }
+                                   ]
+                    },
+                    {
+                        "id":  "v3-r2-unintended",
+                        "agent_sha256":  "D3EE391ECFD91892658E2B35D87943B43B50CFEC3802DA78A63B35EA0E846519",
+                        "source":  "target/touchpad-hardening/c02-candidate-v3/field-20261202-200316-bfc343/hid-capture.log",
+                        "target_last_edit_message_to_hid_down_us":  40890.7,
+                        "intent":  "unintended",
+                        "target":  "A/right",
+                        "marked_left_pairs":  1,
+                        "destination_character_commits":  2,
+                        "frames":  [
+                                       {
+                                           "elapsed_us":  0,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  3812,
+                                           "y":  1191,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  9671.7,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  3818,
+                                           "y":  1193,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  16504.8,
+                                           "tip":  false,
+                                           "confidence":  "Trusted",
+                                           "x":  3818,
+                                           "y":  1193,
+                                           "physical_button":  false
+                                       }
+                                   ]
+                    },
+                    {
+                        "id":  "v2-r2-intentional-quick-9",
+                        "agent_sha256":  "AA6430B052C5DBA0761ABE3D8D82025E2B38706803B58553042D527BB56B20BF",
+                        "source":  "target/touchpad-hardening/c02-candidate-v2/field-20261202-194300-8bc584/R2-hid-capture.log",
+                        "target_last_edit_message_to_hid_down_us":  45393.9,
+                        "intent":  "intentional",
+                        "target":  "A/right",
+                        "marked_left_pairs":  1,
+                        "destination_character_commits":  1,
+                        "frames":  [
+                                       {
+                                           "elapsed_us":  0,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  2157,
+                                           "y":  1379,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  6100.5,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  2157,
+                                           "y":  1379,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  13187.6,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  2159,
+                                           "y":  1380,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  20485.5,
+                                           "tip":  true,
+                                           "confidence":  "Trusted",
+                                           "x":  2161,
+                                           "y":  1381,
+                                           "physical_button":  false
+                                       },
+                                       {
+                                           "elapsed_us":  27604.3,
+                                           "tip":  false,
+                                           "confidence":  "Trusted",
+                                           "x":  2161,
+                                           "y":  1381,
+                                           "physical_button":  false
+                                       }
+                                   ]
+                    }
+                ]
+}

@@ -110,6 +110,7 @@
 
                         <StackPanel x:Name="ClickPage" Spacing="9" Visibility="Collapsed">
                             <TextBlock x:Uid="TouchClickTitle" FontSize="24" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TouchClickRisk" x:Uid="TouchClickRisk" TextWrapping="Wrap" />
                             <ToggleSwitch x:Name="TouchClickEnabled" x:Uid="TouchClickEnabled" Toggled="TouchClickEnabled_Toggled" />
                             <NumberBox x:Name="TouchShort" x:Uid="TouchShort" Minimum="1" Maximum="60000" ValueChanged="TouchParameter_Changed" />
                             <NumberBox x:Name="TouchHold" x:Uid="TouchHold" Minimum="1" Maximum="60000" ValueChanged="TouchParameter_Changed" />

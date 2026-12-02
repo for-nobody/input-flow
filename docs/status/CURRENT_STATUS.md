@@ -8,11 +8,11 @@
 
 ## 当前结论
 
-**防误触取证、第四版方案与已执行的自动验证结项，C02 仍为 FAIL。** 原始 T7 及第三版均确认跨窗口和同窗错投。
-第三版出现板内全程可信、近乎静止的误击。同类快速输入也有主动点击成功的正例。维护者选择优先防止错投，
-接受部分立即主动轻点被取消。第四版在现有置信度和几何保护上增加 100 ms 的合成短触窗口。
-本候选联合构建、确定性回放、真实 IPC 与程序化覆盖层检查通过，第四版两条实体错投和主动送达均尚未复验。
-[现行设计](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md#0-第四版候选与选择性结项) · [原始自然打字取证](../tasks/TOUCHPAD_NATURAL_TYPING_CLOSEOUT.md) · [执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)
+**Touch Click 防误触阶段经维护者接受后正式结项。** 发行选型保留第四版合成短触左击和长触右击，默认关闭。
+第四版在置信度和边缘保护之外，取消打字后 100 ms 内起手的合成短触。维护者接受快速主动轻点可能被取消及仍可能错投的风险，
+设置页和用户指南均提供双语说明。Windows 联合构建和确定性回放通过。原始 T7 及第三版确认过两种错投，完整 C02 实体矩阵仍待补齐。
+第四版跨窗口仍发生一次标记误击并错投 3 个字符，C02 保留 **FAIL**。同窗观察 5 分钟未复现。主动组的标记首击跨窗口 10/10、同窗 9/10。
+[防误触结项与证据](../archive/touchpad-accidental-activation/README.md)
 
 触控板子系统迁移经维护者授权结项。主窗与 Touchpad Manager 共用草稿、Agent 连接及保存流程。联合构建、原生双窗、
 真实 IPC 和 Schema v7／发布版 v4 兼容复验均有证据。现场覆盖触控点击、激光笔和两种锁屏后首次双击 F9。
@@ -36,7 +36,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板 Stage 1～6 | 本轮开发收口，按阶段保留[原任务和执行证据](../archive/touchpad/README.md) |
 | 规则页滚动和托盘打开设置 | 修复完成，保留[原任务和桌面证据](../archive/rules-scroll-and-tray-settings/README.md) |
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
-| 触控板防误触与接触生命周期加固 | 取证及第四版候选设计已结项，已执行的自动和 IPC 检查通过。第四版实体、H4 和正式联合验收仍开放。[执行记录](../records/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md) |
+| 触控板防误触与接触生命周期加固 | 发行选型、构建与阶段结项完成。跨窗口错投仍为 FAIL，H4 未覆盖场景见[结项记录](../archive/touchpad-accidental-activation/README.md) |
 
 ## Stage 6 收口
 
@@ -60,7 +60,6 @@ O1 的 Num Lock 开关两态数字、四则运算及表格 Enter，以及 S2 的
 
 ## 下一项工作
 
-后续在固定的第四版候选上复验 C02。先校准 R1/R2，做两轮各 5 分钟的自然打字，并测量窗口内外的主动点击
-实际送达和错拒，再补齐定向擦碰、原生操作及中断组。可以先做激光笔、面板数字和四则运算、切层和焦点取消、
-锁屏后首次绑定及普通规则的独立预验收。正式[触控板联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)
-待安全门槛通过，当前任务卡和记录保留原位。
+接续[触控板联合验收](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。C02 仍有跨窗口错投安全阻塞项，保留同一候选的定向擦碰与原生操作复验入口。
+可先独立预验收激光笔、面板数字及四则运算、切层和焦点取消、锁屏后首次绑定及普通规则。修复导致候选变更时重跑受影响路径。
+完整核心矩阵（含实际睡眠唤醒）和安全门槛通过后，才能结项联合验收。

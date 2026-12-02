@@ -12,7 +12,8 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
 开发检出已接入同键双击、实验性触控板点击、演示激光笔和虚拟操作面板。主窗口的独立触控板页可打开
-管理器，两个窗口共用配置草稿。触控板迁移已结项，防误触加固正在进行。验收进度见[当前状态](docs/status/CURRENT_STATUS.md)，Stage 1～6
+管理器，两个窗口共用配置草稿。触控板迁移与防误触加固已结项。触控点击默认关闭，手动启用后仍可能意外点击或改变焦点。
+验收进度见[当前状态](docs/status/CURRENT_STATUS.md)，Stage 1～6
 证据见[触控板归档](docs/archive/touchpad/README.md)。G-POST 已延期，正式长测尚未执行。
 
 ## 架构与安全边界

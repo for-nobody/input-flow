@@ -1,0 +1,168 @@
+{
+    "source":  "target/touchpad-hardening/c02-candidate-v4/field-20261202-203727-444e7c/",
+    "source_head":  "2b4a7632a56a9d2ed2ec1f5e3f427cdf5c91586b",
+    "agent_sha256":  "D63BF75116496A39FD2DF875FB6F5BD30FEE5403535429EE8AF3C4B9807476A0",
+    "isolated_config_sha256":  "6DBFA0E80B70308AD83E3A88D787D172DF6C372F6CB70FE2BB27A6561247C954",
+    "windows_version":  "10.0.26300.0",
+    "native_single_finger_tapping":  false,
+    "touchpad_sensitivity":  2,
+    "timing":  "Times to target mouse Down are measured between target messages, after HID contact and release. They are not the Agent key age at contact Down.",
+    "rounds":  [
+                   {
+                       "id":  "R1",
+                       "destination":  "B/left",
+                       "calibrated":  true,
+                       "natural":  {
+                                       "outcome":  "FAIL",
+                                       "seconds":  35.789840,
+                                       "heartbeats":  34,
+                                       "tagged_edges":  2,
+                                       "destination_character_commits":  3
+                                   },
+                       "quick_trials":  [
+                                            {
+                                                "trial":  1,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  194.4411
+                                            },
+                                            {
+                                                "trial":  2,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  219.9883
+                                            },
+                                            {
+                                                "trial":  3,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  0,
+                                                "last_source_key_to_target_mouse_down_ms":  186.3685
+                                            },
+                                            {
+                                                "trial":  4,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  0,
+                                                "last_source_key_to_target_mouse_down_ms":  209.74
+                                            },
+                                            {
+                                                "trial":  5,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  890.7139
+                                            },
+                                            {
+                                                "trial":  6,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  165.2178
+                                            },
+                                            {
+                                                "trial":  7,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  205.6591
+                                            },
+                                            {
+                                                "trial":  8,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  184.8589
+                                            },
+                                            {
+                                                "trial":  9,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  1706.429
+                                            },
+                                            {
+                                                "trial":  10,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  204.3198
+                                            }
+                                        ],
+                       "review":  {
+                                      "3":  "One destination character 1.238 s after the first F8.",
+                                      "4":  "No destination character committed before the next trial."
+                                  }
+                   },
+                   {
+                       "id":  "R2",
+                       "destination":  "A/right",
+                       "calibrated":  true,
+                       "natural":  {
+                                       "outcome":  "OBSERVED_NO_MARKED_CLICK",
+                                       "seconds":  300,
+                                       "heartbeats":  300,
+                                       "tagged_edges":  0,
+                                       "destination_character_commits":  0
+                                   },
+                       "quick_trials":  [
+                                            {
+                                                "trial":  1,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  154.4406
+                                            },
+                                            {
+                                                "trial":  2,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  182.1771
+                                            },
+                                            {
+                                                "trial":  3,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  201.8551
+                                            },
+                                            {
+                                                "trial":  4,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  184.4411
+                                            },
+                                            {
+                                                "trial":  5,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  195.1878
+                                            },
+                                            {
+                                                "trial":  6,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  168.8459
+                                            },
+                                            {
+                                                "trial":  7,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  0,
+                                                "last_source_key_to_target_mouse_down_ms":  249.016
+                                            },
+                                            {
+                                                "trial":  8,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  177.6114
+                                            },
+                                            {
+                                                "trial":  9,
+                                                "marked_pair":  true,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  230.7515
+                                            },
+                                            {
+                                                "trial":  10,
+                                                "marked_pair":  false,
+                                                "destination_commits_before_f8":  1,
+                                                "last_source_key_to_target_mouse_down_ms":  null
+                                            }
+                                        ],
+                       "review":  {
+                                      "7":  "One destination character 0.835 s after F8.",
+                                      "10":  "Agent recorded keyboard_recent_activity. The destination character followed a separate untagged left press and release."
+                                  }
+                   }
+               ]
+}

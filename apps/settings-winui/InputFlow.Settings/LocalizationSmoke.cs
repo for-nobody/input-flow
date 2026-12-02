@@ -98,6 +98,8 @@ internal static class LocalizationSmoke
                 ? "Touchpad support (experimental)"
                 : "触控板支持（实验性）";
             string expectedTouchClickOff = language == UiLanguagePreference.EnglishUnitedStates ? "Off" : "关";
+            string expectedTouchClickRisk = language == UiLanguagePreference.EnglishUnitedStates
+                ? "Unintended clicks" : "意外点击";
             string expectedPresentation = language == UiLanguagePreference.EnglishUnitedStates
                 ? "Enable presentation pointer" : "启用演示激光笔";
             bool passed = AppResources.CurrentLanguageTag == language &&
@@ -107,6 +109,8 @@ internal static class LocalizationSmoke
                 string.Equals(probe.AutomationName, expectedAutomation, StringComparison.Ordinal) &&
                 string.Equals(page.LocalizationSmokeTouchpadName, expectedTouchpad, StringComparison.Ordinal) &&
                 string.Equals(manager.LocalizationSmokeTouchClickOff, expectedTouchClickOff, StringComparison.Ordinal) &&
+                manager.LocalizationSmokeTouchClickRisk.Contains("100", StringComparison.Ordinal) &&
+                manager.LocalizationSmokeTouchClickRisk.Contains(expectedTouchClickRisk, StringComparison.Ordinal) &&
                 string.Equals(manager.LocalizationSmokePresentationName, expectedPresentation, StringComparison.Ordinal) &&
                 string.Equals(managerWindow.Title, language == UiLanguagePreference.EnglishUnitedStates
                     ? "InputFlow Touchpad Manager" : "InputFlow 触控板管理器", StringComparison.Ordinal) &&

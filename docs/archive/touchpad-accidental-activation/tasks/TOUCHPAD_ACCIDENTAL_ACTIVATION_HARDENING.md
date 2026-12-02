@@ -1,10 +1,7 @@
 # InputFlow · 触控板防误触机制与接触生命周期加固
 
-> 文档类型：Codex 实施任务卡
-> 适用范围：第三阶段（迁移后的可靠性优化）；不是历史触控板 Stage 3。
-> 已完成故障取证、第四版候选设计与实现，以及对应的自动和 IPC 验证。C02 最后一次实体判定仍为 FAIL。
-> 后续入口为[现行设计第 0 节](TOUCHPAD_ACCIDENTAL_ACTIVATION_DESIGN.md#0-第四版候选与选择性结项)和本卡 H3/H4 剩余复验。
-> 第 8～10 节保留早期对照和研究路径。
+> 历史任务卡 · 迁移后的 Touch Click 可靠性优化。维护者接受第四版实验性发行选型后，本阶段正式结项。
+> 原验收门槛和第 8～10 节的对照路径保留。实际通过、失败及未覆盖场景见[结项索引](../README.md)。
 
 ## 1\. 目标与前置条件
 
@@ -14,7 +11,7 @@
 
 维护者批准本卡的调查及设计方向：优先引入接触置信度与 Touch Click 专用键盘活动防护，复用现有接触生命周期和发送保护。此批准不等于批准任意生产冷却时间、新配置项、全局边缘禁区或改变其他模式交互；仍按 H1/H4 决策门槛执行。
 
-阅读 [文档治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、[项目规划](../planning/PROJECT_PLAN.md)、[原触控板提案](../archive/touchpad/InputFlow-Touchpad-Expansion-Proposal.md)、[Stage 1～6 归档](../archive/touchpad/README.md)、[构建](../guides/BUILD_WINDOWS.md) 和 [验收工具](../guides/WINDOWS_ACCEPTANCE.md)，包括 Stage 2/3 偶发零报告、Stage 5/6 错格/额外字符历史记录。核对适用 AGENTS.md、工作区及实际 HEAD。续写现有 `docs/records/TOUCHPAD\_ACCIDENTAL\_ACTIVATION\_HARDENING.md`，并同步 CURRENT\_STATUS 的当前任务入口。
+阅读 [文档治理](../../../governance/DOCUMENTATION_POLICY.md)、[当前状态](../../../status/CURRENT_STATUS.md)、[项目规划](../../../planning/PROJECT_PLAN.md)、[原触控板提案](../../../archive/touchpad/InputFlow-Touchpad-Expansion-Proposal.md)、[Stage 1～6 归档](../../../archive/touchpad/README.md)、[构建](../../../guides/BUILD_WINDOWS.md) 和 [验收工具](../../../guides/WINDOWS_ACCEPTANCE.md)，包括 Stage 2/3 偶发零报告、Stage 5/6 错格/额外字符历史记录。核对适用 AGENTS.md、工作区及实际 HEAD。续写现有 `docs/records/TOUCHPAD\_ACCIDENTAL\_ACTIVATION\_HARDENING.md`，并同步 CURRENT\_STATUS 的当前任务入口。
 
 ## 2\. 现有行为基线与源码入口
 

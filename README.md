@@ -14,7 +14,8 @@ SHA-256 was verified after download. See the [v0.9.0 release](https://github.com
 
 The development checkout includes same-key double press, experimental Touch Click, a presentation pointer, and
 a virtual touchpad panel. A dedicated Touchpad page opens the Touchpad Manager, which shares one configuration
-draft with the main window. Touchpad migration is complete and accidental-activation hardening is in progress.
+draft with the main window. Touchpad migration and the Touch Click hardening stage are complete. Touch Click is
+off by default. Its typing guard can suppress taps immediately after typing. Unintended focus changes can still occur.
 See [current status](docs/status/CURRENT_STATUS.md) for current verification and
 the [touchpad archive](docs/archive/touchpad/README.md) for Stage 1–6 evidence. G-POST is deferred and formal
 soak testing has yet to begin.

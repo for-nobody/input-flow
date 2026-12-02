@@ -22,6 +22,7 @@ public sealed partial class TouchpadManagerPage : UserControl
     internal bool HasLocalEdits => _presentationEdit is not null || _presentationBinding is not null ||
         _localDialogOpen || _panelEditors.Values.Any(editor => editor.HasLocalEdits);
     internal string LocalizationSmokeTouchClickOff => TouchClickEnabled.OffContent?.ToString() ?? "";
+    internal string LocalizationSmokeTouchClickRisk => TouchClickRisk.Text;
     internal string LocalizationSmokePresentationName => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(PresentationEnabled);
     internal string LocalizationSmokeNavigationName => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Navigation);
 

@@ -1,12 +1,14 @@
 # 触控板防误触与接触生命周期加固执行记录
 
+> 历史快照。第四版发行选型及最终实机复验见文末，之前各节保存对应构建当时的证据和判定。
+
 > 阶段执行记录 · 2026-11-30（Australia/Brisbane）
 >
 > 当前状态为 H1 参数决策待定。Touch Click 已接入 Confidence，现场已确认单独使用 Confidence 仍有误触。
 
 ## 开工基线
 
-- 维护者授权迁移结项并开始本任务。迁移归档保留原有已知边界和未测项。[迁移结项记录](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)
+- 维护者授权迁移结项并开始本任务。迁移归档保留原有已知边界和未测项。[迁移结项记录](../../../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)
 - `main` 与本地 `origin/main` 为 `d4aeac9a41284a5bc3b0dec0b5f2de2a2b870c77`，工作区保留上一阶段的 Settings、测试和文档改动。无适用的 `AGENTS.md`。Windows x64 `26200.9974`，沿用 Rust MSVC x64 `1.98.1`、.NET SDK `10.0.404` 与 Visual Studio 18 Build Tools。
 - 当前范围受[防误触任务卡](../tasks/TOUCHPAD_ACCIDENTAL_ACTIVATION_HARDENING.md)约束。键盘时长和默认行为待 H1 数据与维护者批准，联合验收排在本阶段之后。
 
@@ -26,7 +28,7 @@ Microsoft 的规范把 Confidence 定义为设备给出的接触意图信号，W
 [Precision Touchpad 协议](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-windows-precision-touchpad-collection) · [HidP_GetUsages](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/hidpi/nf-hidpi-hidp_getusages) · [PTP 调校](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-tuning-guidelines) · [低级键盘事件](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-kbdllhookstruct) · [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 
 历史 Stage 2／3 保留偶发零报告与重复归因不足的试次。Stage 5 观察了系统轻点改变焦点的对照。Stage 6 的 `abaa`
-和后来逐触 `a/b/a` 属于不同试次。H1 将意图、报告、识别、实际输出与目标响应分别记录。[触控板归档](../archive/touchpad/README.md)
+和后来逐触 `a/b/a` 属于不同试次。H1 将意图、报告、识别、实际输出与目标响应分别记录。[触控板归档](../../../archive/touchpad/README.md)
 
 ## H1 · 基线启动
 
@@ -524,7 +526,7 @@ Agent 插入或目标标记消息。R1 整个会话有 7 对目标实收，R2 �
   可先复验数字和四则运算、切层后的旧触取消、跨区取消及焦点归属。生命周期 L01 可先复验离板与接触中锁屏、
   解锁后首次双击 F9 和新接触单次输出。T5 可先回归普通规则、保存读回和 F12。上述试次记录实际覆盖，待最终候选复跑关键路径。
 - 本轮自然打字研究取证收尾，维持 P1，第二层继续旁路研究状态。触控板防误触阶段未通过，
-  C02 仍阻塞正式联合验收结项及本阶段归档。[联合验收任务卡](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)
+  C02 仍阻塞正式联合验收结项及本阶段归档。[联合验收任务卡](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)
 
 ## C02 · 定点修复候选
 
@@ -791,3 +793,67 @@ Settings 和实体 Touch Click 配置与第三版字节一致。第四版实体�
 
 本轮在定点复验、设计和自动验证处分段收口，第四版未启动新的实体会话。同一构建的两轮自然打字、
 定向 C02、原生与中断路径以及其他触控板实机回归待后续现场。已确认的失败保留原构建和判定。
+
+## 发行选型与实机复验（2026-12-02，Australia/Brisbane）
+
+维护者选择保留 InputFlow 合成短触左击与长触右击、采用第四版防误触策略，并接受启用此功能后的残余错投风险。
+发行选型保留实验性定位，新配置默认关闭，原配置选择仍按现有 Schema 读回。激活继续经过 Windows 单指轻点互斥、
+已有设备能力和发送前检查。第四版在同一次接触的 Down 固定编辑键龄，100 ms 内起手的合成短触被取消。
+较长时间范围内仍按现有低置信释放及向边缘外滑策略判断，接触中及最终发送前复查编辑活动。
+取消不会延迟补发。实体按压、普通拖动、滚动和其他模式沿用原路径。
+
+风险已经在 Touchpad Manager 启用控件前以 `en-US` 和 `zh-CN` 说明，双语用户指南同步给出限制和 F12 暂停入口。
+此次源码基线为 `2b4a763`。先重跑 `scripts/build-windows.ps1 -SkipRestore`，退出码 0，Rust workspace
+223 项通过。再验证新增 WinUI 提示的 583 个资源键／149 个 XAML x:Uid 引用并重构 Debug 和 Release，均退出 0。
+Agent 代码及 Release 哈希仍与第四版一致。工件根为 `target/touchpad-hardening/c02-candidate-v4/`，
+联合日志 `release-closeout-build.log`，本地化重构日志 `release-notice-Debug.log`、`release-notice-Release.log`。
+
+| 工件 | SHA-256 |
+|---|---|
+| 第四版 Release Agent | `D63BF75116496A39FD2DF875FB6F5BD30FEE5403535429EE8AF3C4B9807476A0` |
+| Release Settings 启动器 `InputFlow.Settings.exe` | `43BC70A9DE4A57C199AD0E370A7EF31CEF0A912A1F9DEEC68833FE372F8A9CFC` |
+| Release Settings 程序集 `InputFlow.Settings.dll` | `3F0F2C67E6C9383C13A4AEDDF1D92AA884AD4C42D59C0AA5D2E63D2D54221D07` |
+| Release Settings 双语资源 `InputFlow.Settings.pri` | `0A3788E3AC9E1599BFC0F2A7B86ACF1E5164898D9C0DC7793C9909154AAB2CE0` |
+| 第四版实体隔离配置 | `6DBFA0E80B70308AD83E3A88D787D172DF6C372F6CB70FE2BB27A6561247C954` |
+
+更新后的 WinUI 运行时本地化 smoke 在 Debug 和 Release 各运行 `en-US`、`zh-CN`，四项退出码均为 0。
+检查包含实际加载的风险文字和语言偏好读回，结果在 `release-notice-localization.log`。
+
+实体会话 `field-20261202-203727-444e7c/` 以该 Release Agent 和隔离配置启动，真实 IPC
+为 `ready`、`output_allowed=true`。Windows 版本 `10.0.26300.0`，单指轻点读回 0，触控板灵敏度读回 2，
+实测物理范围 `126.9 × 71.2 mm`。
+
+### 第四版自然打字和主动轻点
+
+R2（同窗）与 R1（跨窗口）先校准。A 右框与 B 左框各收到一组 Agent 标记左键按放和一次字符提交，两次校准均通过。
+自然打字从 A 左框开始，指针悬停在预定目标。主动组的首击统计使用目标收到的标记按放；另外核对焦点和字符提交。
+
+R2 完整观察 300 秒，目标工具记录 300 条心跳（两窗合计）。A 左框有 746 次字符提交，A 右框无字符提交，
+两窗均无 Agent 标记点击。10 次立即主动轻点中，A 右框收到 9 组首击且实际取得焦点。
+其中 8 次在 F8 前提交一个字符，第 7 次在 F8 后约 0.835 秒才在 A 右框提交。第 10 次打字后 Agent 记录
+`keyboard_recent_activity`，没有合成按放，后来收到无标记左键按放才切框并提交字符。这次保留为主动短触错拒。
+
+R1 **FAIL**。自然打字开始约 26.928 秒，B 左框收到一组 Agent 标记左键按放，B 成为前台，随后有 3 个字符提交到 B 左框。
+操作者按 F8 确认是非意图点击，观察于 35.790 秒结束。10 次主动组全部收到标记首击并切至 B 左框。
+其中 8 次在 F8 前提交一个字符，第 3 次在 F8 后约 1.238 秒提交，第 4 次直到下个试次开始仍无 B 左框字符提交。
+第 5、9 次从 A 的末次键盘消息到 B 的左键 Down 分别约 891 ms 和 1706 ms，时长单独保留，不能用来证明 100 ms 内起手的送达。
+
+跨窗口错投最接近的被动捕获为距右缘 8.574 mm、全程高置信、无物理按钮、历时 32.312 ms 的单接触。
+末次目标编辑键消息到该接触 Down 相差 186.774 ms，释放到标记左击相差 11.214 ms。
+峰值位移 0.802 mm，朝右缘净移约 0.445 mm。这种输入可以越过 100 ms 起手限制和 1 mm 向外移动限制。
+另有两笔更早的释放，分别提前约 260.501 和 310.276 ms。独立 HID 采集和目标窗口以 QPC 对齐，无法从被动记录确定 Agent 的实际接触 token。
+[代表性脱敏轨迹](../evidence/TOUCH_CLICK_TRACE_SAMPLES.json)
+
+本轮确认了输出意图和文字落点，未给自然段中的手掌接触逐笔定性。R2 的 300 秒仅支持本次未复现，定向擦碰仍待验证。
+全程日志未保存键入内容。逐试次结果保留于会话中的 `R1-quick.json` 和 `R2-quick.json`，汇总记录见[第四版实测数据](../evidence/TOUCH_CLICK_V4_FIELD_RESULTS.json)。
+会话结束后隔离 Agent 已经 IPC 暂停，两个测试窗退出。`after.json` 证实日常与隔离配置哈希、单指轻点及灵敏度未改变。
+
+### 阶段结项
+
+维护者接受残余错投风险，选择以默认关闭的实验功能交付。防误触母卡、附属设计卡和 T7 自然打字卡正式结项归档。
+H3 已执行的自动回归、H5 构建和 IPC 验证通过。H4/C02 实机以本轮 R1 **FAIL** 为准，R2 无错投仅限本次观察。
+定向擦碰、慢滑折返、物理拖选、双指滚动、外接鼠标以及短触、双触、长触和中断恢复的完整矩阵仍待实机。
+
+未来复验使用同一候选，先验证 B 左框的标记按放与字符校准，然后在 A 左框自然打字并保持指针悬停 B 左框。
+出现确认的非意图标记点击即记 FAIL，持续 5 分钟则记录实际覆盖。其余定向组按[触控板联合验收卡](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)执行。
+联合验收仍保留 C02 与核心安全门槛，G-POST 和实际发布为独立工作。

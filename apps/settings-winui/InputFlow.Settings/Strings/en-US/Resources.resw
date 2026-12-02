@@ -334,6 +334,9 @@
   <data name="TouchClickTitle.Text" xml:space="preserve">
     <value>Touch Click</value>
   </data>
+  <data name="TouchClickRisk.Text" xml:space="preserve">
+    <value>Experimental and off by default. Taps started within 100 ms of typing may be suppressed. Unintended clicks and focus changes can still occur. You can still press the touchpad to click.</value>
+  </data>
   <data name="TouchClickEnabled.Header" xml:space="preserve">
     <value>Enable Touch Click</value>
   </data>

@@ -57,6 +57,12 @@ activation key on a best-effort basis.
    it, or cancel closing. The Agent adopts the changed switch after you apply. Turning support back on makes
    your saved layouts, styles, and bindings available again.
 
+Touch Click is experimental and off by default. When enabled, the Agent synthesizes clicks only if Windows
+reports that single-finger tapping is off. A short tap that starts within 100 ms of a physical editing keypress
+is discarded, including when the finger lifts later. Windows still handles physical presses, dragging, and
+scrolling. Unintended clicks and focus changes can still occur. Press `F12` to pause the Agent, or turn off
+Touch Click in the Manager and apply the change.
+
 When disconnected, Settings labels cached information as last known. Reconnect to review the Agent's current
 configuration before applying your draft.
 If another client changes the saved configuration, you can reload it, keep your draft, or confirm overwriting the
