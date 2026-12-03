@@ -31,6 +31,11 @@ public sealed record AgentStatus(
     NumpadStatus? Numpad = null,
     AgentTrayStatus? Tray = null)
 {
+    public bool? ConfirmedInputRulesEnabled(ConfigDocument? config) =>
+        config is { SchemaVersion: >= 9, Revision: { } revision } &&
+        Tray is { } tray && tray.ConfigRevision == revision && tray.RulesEnabled == config.InputRulesEnabled
+            ? tray.RulesEnabled : null;
+
     public static AgentStatus Parse(JsonElement value) => new(
         RequiredString(value, "phase"),
         value.GetProperty("suspended").GetBoolean(),

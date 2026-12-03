@@ -87,6 +87,8 @@
                         <StackPanel Spacing="2">
                             <TextBlock x:Uid="RulesPageTitle" FontSize="24" FontWeight="SemiBold" />
                             <TextBlock x:Name="RulesDescription" x:Uid="RulesPageDescription" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="RulesGlobalPause" x:Uid="RulesGlobalPause" Visibility="Collapsed"
+                                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
                         <TextBlock x:Name="DirtyText" x:Uid="DirtyText" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
                     </Grid>
@@ -95,7 +97,9 @@
                         <AppBarButton x:Name="SaveButton" x:Uid="SaveButton" Click="Save_Click" Icon="Save" />
                         <AppBarButton x:Uid="ReloadButton" Click="Reload_Click" Icon="Refresh" />
                         <AppBarSeparator />
-                        <AppBarButton x:Name="PauseButton" x:Uid="PauseButton" Click="PauseResume_Click" Icon="Pause" />
+                        <AppBarButton x:Name="InputRulesButton" x:Uid="InputRulesButton" Click="InputRulesButton_Click" IsEnabled="False">
+                            <AppBarButton.Icon><SymbolIcon x:Name="InputRulesIcon" Symbol="Pause" /></AppBarButton.Icon>
+                        </AppBarButton>
                         <CommandBar.Content>
                             <ComboBox x:Name="GroupFilter" x:Uid="GroupFilter" MinWidth="160" SelectionChanged="GroupFilter_SelectionChanged" />
                         </CommandBar.Content>
@@ -278,7 +282,12 @@
                             <TextBlock x:Name="AgentStatusText" x:Uid="AgentStatusText" TextWrapping="Wrap" />
                             <TextBlock x:Name="AgentErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="PauseResumeButton" Click="PauseResume_Click" />
+                                <Button x:Name="AgentPauseButton" Click="PauseResume_Click" IsEnabled="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <SymbolIcon x:Name="AgentPauseIcon" Symbol="Pause" />
+                                        <TextBlock x:Name="AgentPauseLabel" />
+                                    </StackPanel>
+                                </Button>
                                 <Button x:Uid="RetryConnectionSettingsButton" Click="RetryConnection_Click" />
                             </StackPanel>
                         </StackPanel>

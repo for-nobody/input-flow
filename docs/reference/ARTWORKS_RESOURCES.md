@@ -28,7 +28,7 @@ Agent 直接从 PE 加载图标。Settings 从自己的 Assets 读取相同导�
 Settings 在窗口线程使用 `WM_SETICON` 更新每个窗口的小图标和大图标。自定义标题栏保留固定品牌标识。
 [Win32 窗口图标文档](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-seticon)
 
-高对比度开启时，Agent 和 Settings 按系统窗口背景的明暗选用现有状态图标。普通模式下，Agent 跟随 Windows 系统主题，Settings 跟随窗口的应用主题。高对比度菜单的状态行使用系统原生文字，命令、勾选和默认项由 Windows 绘制。Settings 通过 `ThemeSettings.Changed` 响应高对比度切换。[Windows 对比度主题文档](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/high-contrast-themes)
+高对比度开启时，Agent 和 Settings 按系统窗口背景的明暗选用现有状态图标。普通模式下，Agent 跟随 Windows 系统主题，Settings 跟随窗口的应用主题。各主题的托盘菜单状态行暂用系统原生文字，命令、勾选和默认项由 Windows 绘制。Settings 通过 `ThemeSettings.Changed` 响应高对比度切换。[托盘专项记录](../archive/artworks/records/FIX_TRAY_ICON_RENDERING_AND_INTERACTION.md) · [Windows 对比度主题文档](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/high-contrast-themes)
 
 ## 导出与核查
 
@@ -39,7 +39,7 @@ node scripts/export-artworks.mjs inkscape 'C:/Program Files/Inkscape/bin/inkscap
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-artworks.ps1
 ```
 
-也可使用 `chromium <Chrome/Chromium 路径>` 在本地栅格化。该方式为本轮生成资产所用，工具版本见[执行记录](../records/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)。脚本按透明画布渲染各目标尺寸，再把 PNG 帧封装为 ICO。同一工具与版本用于逐字节复验。不同渲染器可能产生抗锯齿或 PNG 编码差异。打包时复核 ICO 帧、颜色深度与透明通道，并读取三个 PE 文件的原生图标组。
+也可使用 `chromium <Chrome/Chromium 路径>` 在本地栅格化。该方式为本轮生成资产所用，工具版本见[执行记录](../archive/artworks/records/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)。脚本按透明画布渲染各目标尺寸，再把 PNG 帧封装为 ICO。同一工具与版本用于逐字节复验。不同渲染器可能产生抗锯齿或 PNG 编码差异。打包时复核 ICO 帧、颜色深度与透明通道，并读取三个 PE 文件的原生图标组。
 
 ## 历史、实验与参考
 

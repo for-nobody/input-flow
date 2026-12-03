@@ -38,14 +38,42 @@ public sealed class ConfigSaveService
         _agent = agent;
     }
 
-    public async Task<SaveResult> SaveAsync(
+    public Task<SaveResult> SaveAsync(
         ConfigDocument draft,
         ConfigDocument expectedFormal,
+        CancellationToken cancellationToken = default) =>
+        SaveAsync(draft, expectedFormal, requireSameRevision: false, cancellationToken);
+
+    public async Task<SaveResult> SetInputRulesEnabledAsync(
+        ConfigDocument expectedFormal,
+        bool enabled,
         CancellationToken cancellationToken = default)
+    {
+        if (expectedFormal.SchemaVersion < 9 || expectedFormal.Revision is null)
+        {
+            throw new InvalidOperationException("Rule control requires a versioned formal configuration.");
+        }
+
+        SaveResult result = await SaveAsync(expectedFormal with { InputRulesEnabled = enabled }, expectedFormal,
+            requireSameRevision: true, cancellationToken).ConfigureAwait(false);
+        if (!result.IsApplied) return result;
+
+        AgentStatus status = await _agent.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+        return status.ConfirmedInputRulesEnabled(result.ConfirmedFormal) == enabled
+            ? result
+            : Result(SaveResultKind.OutcomeUnknown, "The Agent status and saved rule preference did not agree.",
+                result.FrozenDraft, result.CleanupWarnings);
+    }
+
+    private async Task<SaveResult> SaveAsync(
+        ConfigDocument draft,
+        ConfigDocument expectedFormal,
+        bool requireSameRevision,
+        CancellationToken cancellationToken)
     {
         ConfigDocument frozen = draft.DeepCopy();
         ConfigDocument current = await _agent.GetConfigAsync(cancellationToken).ConfigureAwait(false);
-        if (!ConfigCodec.DeepEquals(current, expectedFormal))
+        if (!MatchesExpectedFormal(current))
         {
             return ExternalChange(frozen, current);
         }
@@ -64,7 +92,7 @@ public sealed class ConfigSaveService
         }
 
         current = await _agent.GetConfigAsync(cancellationToken).ConfigureAwait(false);
-        if (!ConfigCodec.DeepEquals(current, expectedFormal))
+        if (!MatchesExpectedFormal(current))
         {
             return ExternalChange(frozen, current);
         }
@@ -134,6 +162,10 @@ public sealed class ConfigSaveService
                 frozen,
                 cleanupWarnings),
         };
+
+        bool MatchesExpectedFormal(ConfigDocument actual) =>
+            (!requireSameRevision || actual.Revision == expectedFormal.Revision) &&
+            ConfigCodec.DeepEquals(actual, expectedFormal);
     }
 
     private static SaveResult ExternalChange(ConfigDocument draft, ConfigDocument current) => new(

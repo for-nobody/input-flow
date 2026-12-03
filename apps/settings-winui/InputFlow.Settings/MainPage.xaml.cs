@@ -89,6 +89,13 @@ public sealed partial class MainPage : Page
     internal string LocalizationSmokeNavigationName =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(RootNavigation);
 
+    internal bool LocalizationSmokeRuleControl(string unavailableLabel)
+    {
+        RefreshRuleControl();
+        return !InputRulesButton.IsEnabled && InputRulesButton.Label == unavailableLabel &&
+            AutomationProperties.GetName(InputRulesButton) == unavailableLabel;
+    }
+
     internal bool LocalizationSmokeAbout(
         string title, string version, string license, string notices, string project, string issues) =>
         AboutTitle.Text == title &&
@@ -185,7 +192,8 @@ public sealed partial class MainPage : Page
                 _draft.Load(formal);
                 EmergencyKeyPicker.SetIdentity(formal.EmergencyBypassKey);
             }
-            else if (!ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal))
+            else if (!ConfigCodec.DeepEquals(_draft.FormalSnapshot, formal) &&
+                !_draft.TryRebaseInputRulesPreference(formal))
             {
                 ShowMessage(
                     AppResources.Get("Authority_ChangedTitle"),
@@ -207,15 +215,6 @@ public sealed partial class MainPage : Page
                 status.ApplyReconciliation);
             AgentStatusText.Text = statusSummary;
             AgentErrorText.Text = status.LastError ?? string.Empty;
-            PauseButton.Label = status.Suspended
-                ? AppResources.Get("Common_Resume")
-                : AppResources.Get("Common_Pause");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
-                PauseButton,
-                status.Suspended
-                    ? AppResources.Get("PauseButton_ResumeAutomationName")
-                    : AppResources.Get("PauseButton_PauseAutomationName"));
-            PauseButton.Icon = new SymbolIcon(status.Suspended ? Symbol.Play : Symbol.Pause);
             if (_coordinator.Connection.Kind == AgentConnectionKind.Online)
             {
                 ConnectionBar.IsOpen = true;
@@ -270,7 +269,39 @@ public sealed partial class MainPage : Page
                 ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
         }
         SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = CanConfigure && !_busy;
-        PauseButton.IsEnabled = Connected && icon != InputFlowIcon.Error && !_busy;
+        AgentStatus? status = _coordinator?.LatestStatus;
+        bool paused = status?.Suspended == true;
+        string globalLabel = AppResources.Get(paused ? "AgentPause_ResumeAll" : "AgentPause_PauseAll");
+        AgentPauseLabel.Text = globalLabel;
+        AgentPauseIcon.Symbol = paused ? Symbol.Play : Symbol.Pause;
+        AutomationProperties.SetName(AgentPauseButton, globalLabel);
+        ToolTipService.SetToolTip(AgentPauseButton, globalLabel);
+        AgentPauseButton.IsEnabled = status is not null && Connected && icon != InputFlowIcon.Error && !_busy;
+        RulesGlobalPause.Visibility = Visible(Connected && paused);
+    }
+
+    private bool? ConfirmedRulePreference => Connected && Supports("config_v9")
+        ? _coordinator?.LatestStatus?.ConfirmedInputRulesEnabled(_coordinator.LatestConfig) : null;
+
+    private void RefreshRuleControl()
+    {
+        bool? enabled = ConfirmedRulePreference;
+        string label = AppResources.Get(enabled switch
+        {
+            true => "InputRules_Pause",
+            false => "InputRules_Resume",
+            null => "InputRules_Unavailable",
+        });
+        InputRulesButton.Label = label;
+        InputRulesIcon.Symbol = enabled == false ? Symbol.Play : Symbol.Pause;
+        InputRulesIcon.Visibility = Visible(enabled.HasValue);
+        InputRulesButton.IsEnabled = enabled.HasValue && CanConfigure && !_busy && !IsCapturing &&
+            _coordinator?.LatestStatus is { Phase: "ready", CaptureActive: false,
+                ApplyReconciliation: not ("pending" or "recovery_required") };
+        string description = InputRulesButton.IsEnabled ? label : AppResources.Get("InputRules_AwaitingAuthority");
+        AutomationProperties.SetName(InputRulesButton, label);
+        AutomationProperties.SetHelpText(InputRulesButton, description);
+        ToolTipService.SetToolTip(InputRulesButton, description);
     }
 
     private async void AboutLegal_Click(object sender, RoutedEventArgs e)
@@ -480,6 +511,45 @@ public sealed partial class MainPage : Page
                 InfoBarSeverity.Error);
             return null;
         }
+    }
+
+    private async void InputRulesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_saveService is null || _coordinator?.LatestConfig is not { } formal ||
+            _coordinator.LatestStatus?.ConfirmedInputRulesEnabled(formal) is not bool enabled ||
+            !InputRulesButton.IsEnabled || !TryBeginOperation()) return;
+
+        string title;
+        string message;
+        InfoBarSeverity severity;
+        try
+        {
+            SaveResult result = await _saveService.SetInputRulesEnabledAsync(formal, !enabled, _pageLifetime.Token);
+            title = result.IsApplied ? AppResources.Get("InputRules_Updated") : SaveTitle(result.Kind);
+            message = result.Kind switch
+            {
+                SaveResultKind.Applied => AppResources.Get(enabled ? "RulesMaster_ConfirmedOff" : "RulesMaster_ConfirmedOn"),
+                SaveResultKind.ExternalChangeDetected => AppResources.Get("InputRules_ChangedElsewhere"),
+                _ => SaveMessage(result.Kind, result.CleanupWarnings.Count > 0),
+            };
+            severity = result.IsApplied ? InfoBarSeverity.Success : SaveSeverity(result.Kind);
+            if (result.CleanupWarnings.Count > 0)
+                message += AppResources.Format("Save_CleanupWarningsFormat",
+                    string.Join(AppResources.Get("Common_ListSeparator"), result.CleanupWarnings));
+        }
+        catch (Exception error)
+        {
+            title = AppResources.Get("Save_IncompleteTitle");
+            message = AppResources.Format("Save_IncompleteMessageFormat", FriendlyError(error));
+            severity = InfoBarSeverity.Error;
+        }
+        finally
+        {
+            EndOperation();
+        }
+
+        if (InputRulesButton.IsEnabled) InputRulesButton.Focus(FocusState.Programmatic);
+        ShowMessage(title, message, severity);
     }
 
     private async void PauseResume_Click(object sender, RoutedEventArgs e)

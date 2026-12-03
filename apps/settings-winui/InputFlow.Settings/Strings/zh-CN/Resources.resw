@@ -46,8 +46,8 @@
   <data name="SaveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>应用全部更改</value></data>
   <data name="ReloadButton.Label" xml:space="preserve"><value>重新加载</value></data>
   <data name="ReloadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>重新加载正式配置</value></data>
-  <data name="PauseButton.Label" xml:space="preserve"><value>暂停</value></data>
-  <data name="PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>暂停 Agent</value></data>
+  <data name="InputRulesButton.Label" xml:space="preserve"><value>输入规则</value></data>
+  <data name="RulesGlobalPause.Text" xml:space="preserve"><value>InputFlow 的全部输出已暂停。使用「恢复全部」可恢复输出。</value></data>
   <data name="GroupFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>按首键筛选规则</value></data>
   <data name="RulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>规则列表</value></data>
   <data name="RuleRowEditButton.Content" xml:space="preserve"><value>编辑</value></data>
@@ -116,7 +116,6 @@
   <data name="SetEmergencyKeyButton.Content" xml:space="preserve"><value>写入草稿</value></data>
   <data name="AgentStatusSectionTitle.Text" xml:space="preserve"><value>Agent 状态</value></data>
   <data name="AgentStatusText.Text" xml:space="preserve"><value>未连接</value></data>
-  <data name="PauseResumeButton.Content" xml:space="preserve"><value>暂停 / 恢复</value></data>
   <data name="RetryConnectionSettingsButton.Content" xml:space="preserve"><value>重试连接</value></data>
   <data name="DiagnosticsSectionTitle.Text" xml:space="preserve"><value>诊断</value></data>
   <data name="DiagnosticsSectionDescription.Text" xml:space="preserve"><value>统计只在点击刷新时查询；页面不会每秒轮询。</value></data>
@@ -181,8 +180,14 @@
   <data name="Status_Running" xml:space="preserve"><value>运行中</value></data>
   <data name="Status_SummaryFormat" xml:space="preserve"><value>phase={0}　{1}　启用规则={2}　reconciliation={3}</value></data>
   <data name="Status_WithLastErrorFormat" xml:space="preserve"><value>{0}　最近错误：{1}</value></data>
-  <data name="PauseButton_ResumeAutomationName" xml:space="preserve"><value>恢复 Agent</value></data>
-  <data name="PauseButton_PauseAutomationName" xml:space="preserve"><value>暂停 Agent</value></data>
+  <data name="AgentPause_PauseAll" xml:space="preserve"><value>暂停全部</value></data>
+  <data name="AgentPause_ResumeAll" xml:space="preserve"><value>恢复全部</value></data>
+  <data name="InputRules_Pause" xml:space="preserve"><value>暂停输入规则</value></data>
+  <data name="InputRules_Resume" xml:space="preserve"><value>恢复输入规则</value></data>
+  <data name="InputRules_Unavailable" xml:space="preserve"><value>输入规则暂不可用</value></data>
+  <data name="InputRules_AwaitingAuthority" xml:space="preserve"><value>等待 Agent 确认当前配置并进入可应用更改的状态。</value></data>
+  <data name="InputRules_Updated" xml:space="preserve"><value>已保存输入规则偏好</value></data>
+  <data name="InputRules_ChangedElsewhere" xml:space="preserve"><value>设置规则开关前，正式配置已发生变化。请查看当前状态后重试。</value></data>
   <data name="About_VersionFormat" xml:space="preserve"><value>版本 {0} · {1}</value></data>
   <data name="Reconnect_FailedTitle" xml:space="preserve"><value>重连失败</value></data>
   <data name="ReloadDialog_Title" xml:space="preserve"><value>放弃未保存草稿？</value></data>
@@ -680,8 +685,9 @@
   <data name="InputRulesEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>启用输入规则</value></data>
   <data name="InputRulesEnabled.OnContent" xml:space="preserve"><value>开</value></data>
   <data name="InputRulesEnabled.OffContent" xml:space="preserve"><value>关</value></data>
-  <data name="RulesMaster_ConfirmedOff" xml:space="preserve"><value>已保存的偏好为关闭。应用更改后生效。</value></data>
-  <data name="RulesMaster_ConfirmedOn" xml:space="preserve"><value>已保存的偏好为开启。应用更改后生效。</value></data>
+  <data name="RulesMaster_ConfirmedOff" xml:space="preserve"><value>已保存的输入规则偏好为关闭。</value></data>
+  <data name="RulesMaster_ConfirmedOn" xml:space="preserve"><value>已保存的输入规则偏好为开启。</value></data>
+  <data name="RulesMaster_DraftPending" xml:space="preserve"><value>上方开关显示尚未保存的更改。</value></data>
   <data name="AboutTagline.Text" xml:space="preserve"><value>Flow your next input.</value></data>
   <data name="AboutSoftwareLicense.Text" xml:space="preserve"><value>软件采用 MIT 许可证。</value></data>
   <data name="AboutBrandCopyright.Text" xml:space="preserve"><value>品牌资源 © 2026 for-nobody。保留所有权利。使用须遵循 InputFlow 品牌政策。</value></data>

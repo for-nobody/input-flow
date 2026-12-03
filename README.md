@@ -17,8 +17,8 @@ Settings, UI Automation, Narrator, layout, configuration, and physical-input smo
 SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
 The `v1.0.0` portable candidate is in integrated acceptance. The checkout includes same-key double taps,
-a presentation pointer, a virtual touchpad panel, a dedicated Touchpad Manager, and the new brand artwork
-and native tray controls.
+a presentation pointer, a virtual touchpad panel, a dedicated Touchpad Manager, and the brand artwork
+and native tray controls. The [brand and tray archive](docs/archive/artworks/README.md) records the completed work and untested coverage.
 Touch Click is experimental and off by default. When enabled, unintended clicks or focus changes can
 still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V1.0.0.md) ·
 [Current status](docs/status/CURRENT_STATUS.md) · [Touchpad archive](docs/archive/touchpad/README.md)
@@ -46,7 +46,8 @@ still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V
 - WinUI rule editing, input capture, connection coordination, diagnostics, and accessible labels/status regions.
 - The Agent reads schemas v1 through v9 and saves Schema v9, with multiple touchpad layouts, custom
   regions, and a separate input-rule master switch. Normal pointer movement passes through direction matching.
-- The native tray shows six states and offers independent switches, Settings, Touchpad Manager, and Pause All.
+- The tray icon shows six states. The native menu uses a read-only status label and offers independent switches,
+  Settings, Touchpad Manager, and Pause All. The Rules page's pause and resume control shares the tray's input-rule preference.
 
 ## Run the Windows x64 portable package
 

@@ -1,6 +1,6 @@
 # InputFlow 品牌与托盘设计
 
-> 现行设计说明。实施及验收见[品牌集成任务卡](../tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)。
+> 现行设计说明。实施、验收及未测范围见[品牌与原生托盘归档](../archive/artworks/README.md)。
 
 InputFlow 的标识由两条交错的输入流构成，表示规则捕获、转换和交付输入。带深蓝背景的 `logo-layered.svg` 用于应用图标。透明背景的 `logo-symbol.svg` 用于 README 和「关于」。品牌标语为 **Flow your next input.**
 

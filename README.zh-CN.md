@@ -15,7 +15,8 @@ InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建
 UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载的 ZIP 已复核 SHA-256。
 参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
-`v1.0.0` 便携版正在联合验收。开发检出包括同键双击、演示激光笔、虚拟操作面板、独立触控板管理器和新的品牌资源与原生托盘。
+`v1.0.0` 便携版正在联合验收。开发检出包括同键双击、演示激光笔、虚拟操作面板、独立触控板管理器和品牌资源与原生托盘。
+[品牌与原生托盘归档](docs/archive/artworks/README.md)记录了已完成的工作与未测试的范围。
 触控点击是默认关闭的实验功能，手动启用后仍可能意外点击或改变焦点。正式长测尚未执行。
 [v1.0.0 候选说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
 [触控板归档](docs/archive/touchpad/README.md)
@@ -40,7 +41,7 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 - WinUI 规则编辑、录制、连接协调、诊断和可访问性支持。
 - Agent 读取 Schema v1～v9，保存为 Schema v9，支持多套触控板布局、自定义区域及独立的普通规则总开关。
   鼠标方向规则始终放行指针移动。
-- 原生托盘支持六种状态，提供两个独立总开关、设置、触控板管理器与全局暂停入口。
+- 通知区图标支持六种状态。原生托盘菜单以只读文字显示状态，提供两个独立总开关、设置、触控板管理器与全局暂停入口。规则页的暂停／恢复输入规则与托盘规则总开关同步。
 
 ## 运行 Windows x64 便携包
 

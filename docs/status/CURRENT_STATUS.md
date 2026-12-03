@@ -8,11 +8,11 @@
 
 ## 当前结论
 
-**品牌与原生托盘已接入，正在收尾验收。** 正式应用图标、两主题六状态原生托盘、独立总开关、
-Schema v9 兼容迁移及双语「关于」许可入口已接入。本地集成 ZIP 已通过联合自动构建、程序化托盘与 Manager 复验、
-双语离线「关于」及真实 IPC 契约。96 DPI 下已验证 Settings 窗口图标及原生菜单的深浅和黑色高对比度切换。
-品牌政策待维护者审阅，其他主题场景、多 DPI、实体输入和会话恢复仍有覆盖缺口。
-[品牌集成执行记录](../records/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)
+**品牌集成与托盘专项已按维护者确认联合归档。** 通知区保留深浅两套六状态品牌图标，菜单顶部暂以原生只读文字显示状态。
+规则页与托盘同步控制普通输入规则，Agent 状态区保留独立全局暂停。专项包通过双语同步、草稿保护、配置跨重启、
+96 DPI 深浅与黑色高对比度，以及实体 F12、锁屏、S0 睡眠和 Explorer 重启回归。125%、150%、200% 缩放、
+混合显示器与混合 DPI、专项候选的实际 Narrator 朗读为 `NOT TESTED`。品牌政策正文仍待单独审阅。
+[品牌与原生托盘归档](../archive/artworks/README.md)
 
 **v1.0.0 联合验收尚未结项。** 此前冻结的 `d4e74c2` ZIP 已通过解压审计、
 本机程序化启动与故障回归、双语「关于」及真实 IPC 升级。实体测试通过 Num Lock 两态的四则运算及 Excel Enter，
@@ -50,7 +50,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
 | 触控板防误触与接触生命周期加固 | 发行选型、构建与阶段结项完成。跨窗口错投仍为 FAIL，H4 未覆盖场景见[结项记录](../archive/touchpad-accidental-activation/README.md) |
 | 便携包启动器 | 经维护者确认归档。干净 Windows 11 上检出 .NET 缺失，安装 .NET 10 后成功启动。其余依赖测试的覆盖范围见[结项记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md) |
-| 品牌资源与原生托盘 | 本地实现和程序化复验完成，维护者政策审阅及剩余 Windows 实机验收待完成 |
+| 品牌资源与原生托盘 | 经维护者确认结项归档，实测结果与未测范围见[归档](../archive/artworks/README.md) |
 
 ## Stage 6 收口
 
@@ -74,7 +74,6 @@ G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁�
 
 ## 下一项工作
 
-先收尾[品牌与托盘任务](../tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)的政策审阅和实机覆盖，再接续
-[v1.0.0 便携发行与联合回归任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)重新冻结候选。使用新 ZIP 补齐
-分发环境、稳定规则异常和触控板核心安全试次。C02 跨窗口错投仍为 `FAIL`。分发与发布决定按联合验收卡第 10 节
-提交维护者审阅。
+从纳入托盘专项修复的干净提交重新构建，并按 [v1.0.0 便携发行与联合回归任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)
+冻结正式候选。使用新 ZIP 复验分发环境、稳定规则异常和触控板核心安全试次。C02 跨窗口错投仍为 `FAIL`。
+分发与发布决定按联合验收卡第 10 节提交维护者审阅。

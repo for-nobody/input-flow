@@ -264,6 +264,71 @@ await RunAsync("save validates, applies, and reads back", async () =>
     Assert(result.ConfirmedFormal?.EnabledRuleCount == 0, "disabled rule was counted as enabled");
 });
 
+Run("ordinary rule control confirms the same config and tray revision independently of pause", () =>
+{
+    ConfigDocument formal = ParseFixture(root, "v3-valid.json") with { SchemaVersion = 9, Revision = 31 };
+    foreach (bool enabled in new[] { false, true })
+    foreach (bool touchpad in new[] { false, true })
+    foreach (bool paused in new[] { false, true })
+    {
+        ConfigDocument config = formal with { InputRulesEnabled = enabled };
+        AgentStatus status = ReadyStatus("settled", config.EnabledRuleCount) with
+        {
+            Suspended = paused,
+            Tray = new AgentTrayStatus(31, enabled, touchpad, paused, "ready"),
+        };
+        Assert(status.ConfirmedInputRulesEnabled(config) == enabled, "global pause or touchpad changed rule preference");
+        Assert(status.ConfirmedInputRulesEnabled(config with { Revision = 30 }) is null, "stale revision guessed a preference");
+        Assert(status.ConfirmedInputRulesEnabled(config with { InputRulesEnabled = !enabled }) is null, "inconsistent snapshots were accepted");
+        Assert(status.ConfirmedInputRulesEnabled(config with { SchemaVersion = 8 }) is null, "old schema accepted the new control");
+    }
+});
+
+await RunAsync("immediate rule switch saves only the confirmed preference and preserves local edits", async () =>
+{
+    ConfigDocument formal = ParseFixture(root, "v3-valid.json") with { SchemaVersion = 9, Revision = 31 };
+    var draft = new DraftSession();
+    draft.Load(formal);
+    draft.SetRuleEnabled(formal.Rules[0].Id, false);
+    draft.SetTouchpad(draft.Draft.Touchpad with { ExperimentalEnabled = true });
+    var gateway = new FakeGateway(formal) { Status = ReadyStatus("settled", formal.EnabledRuleCount) with { Suspended = true } };
+    SaveResult result = await new ConfigSaveService(gateway).SetInputRulesEnabledAsync(formal, false);
+    Assert(result.IsApplied && gateway.LastExpectedRevision == 31, "rule preference was not confirmed with its revision");
+    Assert(ConfigCodec.DeepEquals(gateway.Formal, formal with { InputRulesEnabled = false }), "unrelated edits were written");
+    Assert(gateway.Status.Suspended, "rule operation resumed the Agent");
+    Assert(draft.TryRebaseInputRulesPreference(gateway.Formal), "the single confirmed field did not rebase");
+    Assert(!draft.Draft.InputRulesEnabled && !draft.Draft.Rules[0].Enabled && draft.Draft.Touchpad.ExperimentalEnabled && draft.IsDirty,
+        "the draft lost its unrelated edits");
+    ConfigDocument external = gateway.Formal with { InputRulesEnabled = true, Touchpad = draft.Draft.Touchpad };
+    Assert(!draft.TryRebaseInputRulesPreference(external), "a concurrent unrelated change must remain visible as a conflict");
+});
+
+await RunAsync("immediate rule switch never overwrites a later revision or retries a timed-out apply", async () =>
+{
+    ConfigDocument formal = ParseFixture(root, "v3-valid.json") with { SchemaVersion = 9, Revision = 31 };
+    var gateway = new FakeGateway(formal);
+    var service = new ConfigSaveService(gateway);
+    gateway.BeforeValidate = _ =>
+    {
+        gateway.Formal = formal with { Revision = 32 };
+        return Task.CompletedTask;
+    };
+    SaveResult change = await service.SetInputRulesEnabledAsync(formal, false);
+    Assert(change.Kind == SaveResultKind.ExternalChangeDetected && gateway.ApplyCalls == 0,
+        "same contents at another revision were accepted at validation");
+
+    gateway.BeforeValidate = null;
+    gateway.ApplyException = new TimeoutException("injected timeout");
+    gateway.ReconnectAction = fake =>
+    {
+        fake.Formal = formal with { Revision = 33, InputRulesEnabled = false };
+        fake.Status = ReadyStatus("applied_after_timeout", 0) with { Tray = new(33, false, false, false, "ready") };
+    };
+    SaveResult timeout = await service.SetInputRulesEnabledAsync(gateway.Formal, false);
+    Assert(timeout.IsApplied && gateway.ApplyCalls == 1 && gateway.ReconnectCalls == 1,
+        "timed-out rule switch was not reconciled exactly once");
+});
+
 await RunAsync("canvas draft survives an in-flight successful formal save", () => CanvasSaveRaceAsync(true));
 await RunAsync("canvas draft survives an in-flight failed formal save", () => CanvasSaveRaceAsync(false));
 Run("multi-canvas close validates every draft before merging any", () =>
@@ -808,6 +873,8 @@ sealed class FakeGateway : IAgentGateway
 
     public int ReconnectCalls { get; private set; }
 
+    public ulong? LastExpectedRevision { get; private set; }
+
     public Task<ConfigDocument> GetConfigAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(Formal.DeepCopy());
 
@@ -829,6 +896,7 @@ sealed class FakeGateway : IAgentGateway
         ulong? expectedRevision = null)
     {
         ApplyCalls++;
+        LastExpectedRevision = expectedRevision;
         if (ApplyException is not null)
         {
             return Task.FromException<JsonElement>(ApplyException);
@@ -839,8 +907,14 @@ sealed class FakeGateway : IAgentGateway
             return Task.FromResult(response);
         }
 
-        Formal = config.DeepCopy();
-        Status = TestHelpers.ReadyStatus("settled", config.EnabledRuleCount);
+        Formal = config.DeepCopy() with { Revision = Formal.Revision + 1 };
+        Status = TestHelpers.ReadyStatus("settled", config.EnabledRuleCount) with
+        {
+            Suspended = Status.Suspended,
+            Tray = Formal.Revision is { } revision
+                ? new(revision, config.InputRulesEnabled, config.Touchpad.ExperimentalEnabled, Status.Suspended, "ready")
+                : null,
+        };
         return Task.FromResult(TestHelpers.Json(new
         {
             outcome = "applied",

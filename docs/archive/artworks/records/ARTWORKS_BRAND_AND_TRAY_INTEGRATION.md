@@ -1,6 +1,6 @@
 # InputFlow 品牌资源、许可与原生托盘集成记录
 
-> 执行记录 · 2026-12-04（Australia/Brisbane）
+> 历史执行记录 · 2026-12-04（Australia/Brisbane）经维护者确认归档。
 >
 > 验收范围见[任务卡](../tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)。
 
@@ -16,8 +16,8 @@ Schema v9 添加普通键鼠规则总开关 `input_rules_enabled`。v1～v8 读�
 
 ## A · 政策与资源盘点
 
-- 软件继续使用原 MIT 正文。加入双语 [InputFlow 品牌政策](../governance/BRAND_POLICY.md)和[美术许可](../../artworks/LICENSE.txt)，其中保留历史有效授权。政策正文待维护者审阅。实验 SVG、早期源和参考图按[资源清单](../reference/ARTWORKS_RESOURCES.md)登记，已明确其保留用途和证据缺口。
-- 旧设计提案作为历史快照归档，概念图保留并修正相对链接，新增[现行设计说明](../planning/INPUTFLOW_ARTWORKS_PROPOSAL.md)。两个正式品牌 SVG 和十二个托盘 SVG 添加 title、desc 和 RDF/DC 元数据。
+- 软件继续使用原 MIT 正文。加入双语 [InputFlow 品牌政策](../../../governance/BRAND_POLICY.md)和[美术许可](../../../../artworks/LICENSE.txt)，其中保留历史有效授权。政策正文待维护者审阅。实验 SVG、早期源和参考图按[资源清单](../../../reference/ARTWORKS_RESOURCES.md)登记，已明确其保留用途和证据缺口。
+- 旧设计提案作为历史快照归档，概念图保留并修正相对链接，新增[现行设计说明](../../../planning/INPUTFLOW_ARTWORKS_PROPOSAL.md)。两个正式品牌 SVG 和十二个托盘 SVG 添加 title、desc 和 RDF/DC 元数据。
 - 本机可用的栅格化工具为 Chromium 158.0.8127.107 和 Node.js 26.13.1。逐份对照 `33efaff`，去除新元数据后 SVG 内容一致。相同渲染器在 16、32、256 px 下取得 42 组逐字节一致的前后 PNG，22 个正式导出文件重复生成的 SHA-256 全部相同。复验清单为 `target/acceptance/artworks-integration/brand-export-sha256.json`。Inkscape CLI 分支和 Inkscape 界面编辑待对应工具环境复验。
 
 ## B · 程序与 Windows 资源
@@ -94,4 +94,8 @@ Schema v9 添加普通键鼠规则总开关 `input_rules_enabled`。v1～v8 读�
 | D01／P01 | 双语文案、链接、包内许可、中文和空格目录启动及资源审计 `PASS` |
 | P02 | 联合自动构建和包内冒烟 `PASS`。实体输入与待复验的联合验收场景保持开放 |
 
-正式发布前，维护者审阅品牌政策和本卡证据，并安排剩余主题场景、通知区与任务栏、硬件和会话恢复等试次。随后用干净提交重新冻结候选，按[联合验收任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)完成受影响路径复验。Touch Click 实验功能继续默认关闭，历史 C02 跨窗错投保留 `FAIL`。
+此轮品牌包结果作为历史证据。正式候选从集成托盘专项修复的干净提交重新冻结，并按[联合验收任务](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)复验受影响路径。Touch Click 实验功能继续默认关闭，历史 C02 跨窗错投保留 `FAIL`。
+
+### 托盘专项补充
+
+维护者确认菜单顶部暂以原生只读文字显示状态，通知区继续使用两主题六状态品牌图标。专项包复验了 96 DPI 的深浅主题与黑色高对比度、原生菜单快照、关闭与重新打开，以及中英规则页和托盘开关的双向同步。原试次仍按各自候选和范围引用。维护者确认联合归档，额外 DPI 档位及混合显示器（T04／TR08–TR09）、实际 Narrator 朗读（A01／TR20）均为 `NOT TESTED`。品牌政策正文审阅仍单独保留，其他未覆盖分支见[托盘专项记录](FIX_TRAY_ICON_RENDERING_AND_INTERACTION.md)。

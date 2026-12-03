@@ -113,6 +113,8 @@ internal static class LocalizationSmoke
                     "MIT 许可证", "第三方声明", "项目主页", "反馈问题");
             bool passed = AppResources.CurrentLanguageTag == language &&
                 aboutMatches &&
+                page.LocalizationSmokeRuleControl(language == UiLanguagePreference.EnglishUnitedStates
+                    ? "Input Rules unavailable" : "输入规则暂不可用") &&
                 string.Equals(probe.StaticText, expectedStatic, StringComparison.Ordinal) &&
                 string.Equals(page.LocalizationSmokeRulesText, expectedRules, StringComparison.Ordinal) &&
                 string.Equals(AppResources.Get("Preview_Stopped"), expectedDynamic, StringComparison.Ordinal) &&

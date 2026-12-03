@@ -34,12 +34,20 @@ public sealed partial class MainPage
         _refreshingTouchpad = true;
         InputRulesEnabled.IsOn = draft?.InputRulesEnabled ?? true;
         InputRulesEnabled.IsEnabled = draft?.SchemaVersion >= 9 && CanConfigure && !_busy;
-        InputRulesStatus.Text = AppResources.Get(confirmed?.InputRulesEnabled == false
-            ? "RulesMaster_ConfirmedOff" : "RulesMaster_ConfirmedOn");
+        bool? rulesPreference = ConfirmedRulePreference;
+        InputRulesStatus.Text = AppResources.Get(rulesPreference switch
+        {
+            true => "RulesMaster_ConfirmedOn",
+            false => "RulesMaster_ConfirmedOff",
+            null => "InputRules_AwaitingAuthority",
+        });
+        if (rulesPreference.HasValue && draft is not null && draft.InputRulesEnabled != rulesPreference.Value)
+            InputRulesStatus.Text += " " + AppResources.Get("RulesMaster_DraftPending");
         InputRulesStatus.Visibility = Visible(confirmed?.SchemaVersion >= 9);
         TouchpadExperimentEnabled.IsOn = draftEnabled;
         TouchpadExperimentEnabled.IsEnabled = supported && CanConfigure && !_busy;
         _refreshingTouchpad = false;
+        RefreshRuleControl();
         TouchpadPending.Visibility = Visible(pending);
         TouchpadSaveButton.IsEnabled = CanConfigure && !_busy && pending;
         TouchpadOverview.Visibility = Visible(enabled);

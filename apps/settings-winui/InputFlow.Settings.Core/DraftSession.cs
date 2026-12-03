@@ -45,6 +45,23 @@ public sealed class DraftSession
         Load(formal);
     }
 
+    public bool TryRebaseInputRulesPreference(ConfigDocument formal)
+    {
+        if (_formalSnapshot is not { SchemaVersion: >= 9 } previous || _draft is not { } draft ||
+            formal.InputRulesEnabled == previous.InputRulesEnabled ||
+            !ConfigCodec.DeepEquals(formal, previous with { InputRulesEnabled = formal.InputRulesEnabled }))
+        {
+            return false;
+        }
+
+        // The only formal change is this boolean. A staged change to it already
+        // agrees with the new formal value, and all other draft edits stay local.
+        _formalSnapshot = formal.DeepCopy();
+        _draft = draft with { InputRulesEnabled = formal.InputRulesEnabled, Revision = formal.Revision };
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     public void ReplaceDraft(ConfigDocument draft)
     {
         EnsureLoaded();

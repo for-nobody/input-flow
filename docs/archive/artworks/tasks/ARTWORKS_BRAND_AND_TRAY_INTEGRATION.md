@@ -1,10 +1,8 @@
 # InputFlow · v1.0.0 品牌资源、许可与原生托盘集成
 
-> 文档类型：Codex 实施任务卡\
-> 状态：维护者已确认设计方向，待实施与 Windows 实机验收\
-> 建议位置：`docs/tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md`\
-> 发行目标：正式版 v1.0.0，Windows x64 便携 ZIP\
-> 执行关系：先完成本卡，再冻结并执行 `docs/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md` 的最终发行候选回归。
+> 历史任务快照 · 2026-12-04（Australia/Brisbane）经维护者确认归档。
+>
+> 当时的发行目标为 v1.0.0 Windows x64 便携 ZIP。正文中的执行要求与路径保留当时语境。归档结论及未测项见[品牌与原生托盘归档](../README.md)。
 
 ## 1. 目标与实施边界
 

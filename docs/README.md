@@ -9,8 +9,8 @@
 1. [当前状态](status/CURRENT_STATUS.md)
 2. [项目规划](planning/PROJECT_PLAN.md)、[发布路线](planning/RELEASE_ROADMAP.md)和[执行顺序](planning/IMPLEMENTATION_STEPS.md)
 3. [Windows 构建指南](guides/BUILD_WINDOWS.md)和[实机验收工具](guides/WINDOWS_ACCEPTANCE.md)
-4. [品牌与托盘集成](tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)、[现行美术设计](planning/INPUTFLOW_ARTWORKS_PROPOSAL.md)、
-   [v1.0.0 发行与联合验收](tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)、[候选发行说明](releases/V1.0.0.md)
+4. [v1.0.0 发行与联合验收](tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)、[品牌与原生托盘归档](archive/artworks/README.md)、
+   [现行美术设计](planning/INPUTFLOW_ARTWORKS_PROPOSAL.md)、[候选发行说明](releases/V1.0.0.md)
    及[中文](guides/USER_GUIDE.md)和[英文](guides/USER_GUIDE.en-US.md)用户指南。公开测试版见 [v0.9.0](releases/V0.9.0.md)。
 5. [架构决策](decisions/)与[文档治理规则](governance/DOCUMENTATION_POLICY.md)
 6. [归档索引](archive/README.md)，含触控板、规则页与托盘修复、首版发布及早期里程碑的任务和证据

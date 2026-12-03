@@ -5,15 +5,14 @@
 //!
 //! - Every Win32 handle is created, used, and closed by its documented owner.
 //! - The tray window and icon are created and destroyed on the tray thread.
-//! - The window procedure accesses only process-lifetime synchronization cells;
-//!   it never dereferences caller-owned pointers.
+//! - The window procedure never dereferences caller-owned pointers.
 //! - Tray callbacks use a bounded `try_send` and never wait on the agent or Hook.
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
+use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
-use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, sync_channel};
 use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
@@ -24,13 +23,15 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::Graphics::Gdi::{
-    COLOR_WINDOW, DeleteObject, GetSysColor, HBITMAP, MONITOR_DEFAULTTONEAREST, MonitorFromRect,
+    COLOR_WINDOW, GetSysColor, MONITOR_DEFAULTTONEAREST, MonitorFromRect,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows_sys::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId};
 use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
-use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI};
+use windows_sys::Win32::UI::HiDpi::{
+    GetDpiForMonitor, GetDpiForSystem, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI,
+};
 use windows_sys::Win32::UI::Shell::{
     NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETFOCUS,
     NIM_SETVERSION, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
@@ -39,14 +40,14 @@ use windows_sys::Win32::UI::Shell::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, AppendMenuW, CS_HREDRAW, CreatePopupMenu, CreateWindowExW,
     DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos,
-    GetIconInfo, GetMessageW, HICON, ICONINFO, IMAGE_ICON, LoadImageW, MB_ICONERROR, MB_OK,
-    MB_SETFOREGROUND, MB_TOPMOST, MENUITEMINFOW, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING,
-    MIIM_BITMAP, MSG, MessageBoxW, PostThreadMessageW, RegisterClassW, RegisterWindowMessageW,
-    SM_CXSMICON, SPI_GETHIGHCONTRAST, SetForegroundWindow, SetMenuDefaultItem, SetMenuItemInfoW,
-    SystemParametersInfoW, TPM_LEFTALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
-    TranslateMessage, UnregisterClassW, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED,
-    WM_LBUTTONDBLCLK, WM_NULL, WM_POWERBROADCAST, WM_QUIT, WM_RBUTTONUP, WM_SETTINGCHANGE,
-    WM_SYSCOLORCHANGE, WM_THEMECHANGED, WNDCLASSW,
+    GetForegroundWindow, GetMessageW, HICON, HMENU, IMAGE_ICON, LoadImageW, MB_ICONERROR, MB_OK,
+    MB_SETFOREGROUND, MB_TOPMOST, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG, MessageBoxW,
+    PostMessageW, PostThreadMessageW, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON,
+    SPI_GETHIGHCONTRAST, SetForegroundWindow, SetMenuDefaultItem, SystemParametersInfoW,
+    TPM_LEFTALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TPM_VERTICAL, TPM_WORKAREA, TPMPARAMS,
+    TrackPopupMenuEx, TranslateMessage, UnregisterClassW, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE,
+    WM_DPICHANGED, WM_LBUTTONDBLCLK, WM_NULL, WM_POWERBROADCAST, WM_QUIT, WM_RBUTTONUP,
+    WM_SETTINGCHANGE, WM_SYSCOLORCHANGE, WM_THEMECHANGED, WNDCLASSW,
 };
 use windows_sys::core::w;
 
@@ -66,7 +67,7 @@ const EVENT_QUEUE_CAPACITY: usize = 16;
 
 static TRAY_EVENTS: OnceLock<Mutex<Option<SyncSender<TrayEvent>>>> = OnceLock::new();
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
-static TRAY_THREAD_ID: AtomicU32 = AtomicU32::new(0);
+static TRAY_WINDOW: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 static SETTINGS_ERROR_OPEN: AtomicBool = AtomicBool::new(false);
 static TRAY_STATE: Mutex<TrayState> = Mutex::new(TrayState {
     config_revision: 0,
@@ -262,7 +263,6 @@ impl TrayHandle {
             .thread
             .take()
             .is_some_and(|thread| thread.join().is_err());
-        TRAY_THREAD_ID.store(0, Ordering::Release);
         clear_tray_sender();
         if panicked {
             Err("tray thread panicked".to_string())
@@ -281,11 +281,11 @@ pub fn publish_tray_state(state: TrayState) {
         }
         *current = state;
     }
-    let thread_id = TRAY_THREAD_ID.load(Ordering::Acquire);
-    if thread_id != 0 {
-        // SAFETY: a non-zero id is published only while the tray thread owns a
-        // live message queue. Failure is harmless during concurrent shutdown.
-        unsafe { PostThreadMessageW(thread_id, WM_INPUTFLOW_REFRESH, 0, 0) };
+    let window = TRAY_WINDOW.load(Ordering::Acquire);
+    if !window.is_null() {
+        // SAFETY: the owner window is published after registration. Window messages
+        // are dispatched even inside the menu loop. Failure at shutdown is harmless.
+        unsafe { PostMessageW(window, WM_INPUTFLOW_REFRESH, 0, 0) };
     }
 }
 
@@ -375,9 +375,11 @@ fn tray_thread(ready: mpsc::Sender<Result<u32, String>>) {
 
     // SAFETY: the message queue exists because CreateWindowExW succeeded.
     let thread_id = unsafe { GetCurrentThreadId() };
-    TRAY_THREAD_ID.store(thread_id, Ordering::Release);
+    TRAY_WINDOW.store(window, Ordering::Release);
+    // Registration can make the actual notification-area monitor available.
+    refresh_tray_icon(window, false);
     if ready.send(Ok(thread_id)).is_err() {
-        TRAY_THREAD_ID.store(0, Ordering::Release);
+        TRAY_WINDOW.store(std::ptr::null_mut(), Ordering::Release);
         delete_tray_icon(window);
         unsafe {
             DestroyWindow(window);
@@ -393,10 +395,6 @@ fn tray_thread(ready: mpsc::Sender<Result<u32, String>>) {
         if result <= 0 {
             break;
         }
-        if message.message == WM_INPUTFLOW_REFRESH {
-            refresh_tray_icon(window, false);
-            continue;
-        }
         // SAFETY: message was just retrieved from this thread's queue.
         unsafe {
             TranslateMessage(&message);
@@ -404,11 +402,11 @@ fn tray_thread(ready: mpsc::Sender<Result<u32, String>>) {
         }
     }
 
+    TRAY_WINDOW.store(std::ptr::null_mut(), Ordering::Release);
     delete_tray_icon(window);
     TRAY_ICON.with_borrow_mut(|icon| {
         icon.take();
     });
-    TRAY_THREAD_ID.store(0, Ordering::Release);
     // SAFETY: this thread owns the window and registered class.
     unsafe {
         DestroyWindow(window);
@@ -433,6 +431,10 @@ unsafe extern "system" fn tray_window_proc(
         refresh_tray_icon(window, false);
         return 0;
     }
+    if message == WM_INPUTFLOW_REFRESH {
+        refresh_tray_icon(window, false);
+        return 0;
+    }
     if matches!(
         message,
         WM_SETTINGCHANGE
@@ -445,12 +447,12 @@ unsafe extern "system" fn tray_window_proc(
         refresh_tray_icon(window, message == WM_POWERBROADCAST);
     }
     if message == WM_INPUTFLOW_TRAY {
-        let event = (lparam as u32) & 0xffff;
-        match event {
-            WM_CONTEXTMENU => show_context_menu(window),
-            WM_RBUTTONUP if !VERSION_FOUR.get() => show_context_menu(window),
-            WM_LBUTTONDBLCLK => send_tray_event(TrayEvent::OpenSettings),
-            _ => {}
+        if let Some((event, anchor)) = tray_callback(VERSION_FOUR.get(), wparam, lparam) {
+            match event {
+                WM_CONTEXTMENU | WM_RBUTTONUP => show_context_menu(window, anchor),
+                WM_LBUTTONDBLCLK if !MENU_OPEN.get() => send_tray_event(TrayEvent::OpenSettings),
+                _ => {}
+            }
         }
         return 0;
     }
@@ -458,18 +460,38 @@ unsafe extern "system" fn tray_window_proc(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-fn show_context_menu(window: HWND) {
+fn tray_callback(
+    version_four: bool,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> Option<(u32, Option<POINT>)> {
+    let event = lparam as u32;
+    if !version_four {
+        return (wparam == TRAY_ICON_ID as usize).then_some((event, None));
+    }
+    if event >> 16 != TRAY_ICON_ID {
+        return None;
+    }
+    let anchor = POINT {
+        x: i32::from(wparam as i16),
+        y: i32::from((wparam >> 16) as i16),
+    };
+    let event = event & 0xffff;
+    (event != WM_RBUTTONUP).then_some((event, (anchor.x != -1 || anchor.y != -1).then_some(anchor)))
+}
+
+fn show_context_menu(window: HWND, anchor: Option<POINT>) {
     if MENU_OPEN.replace(true) {
         return;
     }
-    show_menu(window);
+    show_menu(window, anchor);
     MENU_OPEN.set(false);
 }
 
-fn show_menu(window: HWND) {
+fn show_menu(window: HWND, anchor: Option<POINT>) {
     // SAFETY: the menu is local and destroyed on this thread after tracking.
-    let menu = unsafe { CreatePopupMenu() };
-    if menu.is_null() {
+    let menu = PopupMenu(unsafe { CreatePopupMenu() });
+    if menu.0.is_null() {
         record_shell_error();
         return;
     }
@@ -477,9 +499,7 @@ fn show_menu(window: HWND) {
     let state = tray_state();
     let language = TRAY_LANGUAGE.get();
     let status = status_text(state, language);
-    if LAST_APPEARANCE.with_borrow(|last| last.as_ref().is_none_or(|last| last.tooltip != status)) {
-        refresh_tray_icon(window, false);
-    }
+    refresh_tray_icon(window, false);
     let status = wide(&status);
     let open = wide(language.text("Open Settings", "打开设置"));
     let rules = wide(language.text("Enable Input Rules", "启用输入规则"));
@@ -503,97 +523,99 @@ fn show_menu(window: HWND) {
         0
     };
 
-    // In high contrast the status row uses system-rendered text. Otherwise retain
-    // its bitmap through any refresh in the nested Windows menu loop.
-    let bitmap = if high_contrast_enabled() {
-        None
+    let rules_checked = if state.rules_enabled { MF_CHECKED } else { 0 };
+    let touchpad_checked = if state.touchpad_enabled {
+        MF_CHECKED
     } else {
-        TRAY_ICON.with_borrow(|icon| icon.as_ref().and_then(|icon| icon.menu_bitmap.clone()))
+        0
     };
-    // SAFETY: menu and the NUL-terminated text remain valid throughout these calls.
-    unsafe {
-        AppendMenuW(menu, MF_STRING | MF_GRAYED, MENU_STATUS, status.as_ptr());
-        if let Some(bitmap) = &bitmap {
-            SetMenuItemInfoW(
-                menu,
-                MENU_STATUS as u32,
-                0,
-                &MENUITEMINFOW {
-                    cbSize: size_of::<MENUITEMINFOW>() as u32,
-                    fMask: MIIM_BITMAP,
-                    hbmpItem: bitmap.0,
-                    ..Default::default()
-                },
-            );
-        }
-        AppendMenuW(menu, MF_STRING, MENU_OPEN_SETTINGS, open.as_ptr());
-        SetMenuDefaultItem(menu, MENU_OPEN_SETTINGS as u32, 0);
-        AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
-        let rules_checked = if state.rules_enabled { MF_CHECKED } else { 0 };
-        let touchpad_checked = if state.touchpad_enabled {
-            MF_CHECKED
-        } else {
-            0
-        };
-        AppendMenuW(
-            menu,
+    // Keep the read-only status heading native. A disabled item bitmap is
+    // grayscaled by Windows, so the branded icon stays in the notification area.
+    let items = [
+        (MF_STRING | MF_GRAYED, MENU_STATUS, status.as_ptr()),
+        (MF_STRING, MENU_OPEN_SETTINGS, open.as_ptr()),
+        (MF_SEPARATOR, 0, std::ptr::null()),
+        (
             MF_STRING | configuration | rules_checked,
             MENU_TOGGLE_RULES,
             rules.as_ptr(),
-        );
-        AppendMenuW(
-            menu,
+        ),
+        (
             MF_STRING | configuration | touchpad_checked,
             MENU_TOGGLE_TOUCHPAD,
             touchpad.as_ptr(),
-        );
-        AppendMenuW(
-            menu,
+        ),
+        (
             MF_STRING | manager_state,
             MENU_OPEN_MANAGER,
             manager.as_ptr(),
-        );
-        AppendMenuW(
-            menu,
-            MF_STRING | pause_state,
-            MENU_TOGGLE_PAUSE,
-            pause.as_ptr(),
-        );
-        AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
-        AppendMenuW(menu, MF_STRING, MENU_EXIT, exit.as_ptr());
-        SetForegroundWindow(window);
+        ),
+        (MF_STRING | pause_state, MENU_TOGGLE_PAUSE, pause.as_ptr()),
+        (MF_SEPARATOR, 0, std::ptr::null()),
+        (MF_STRING, MENU_EXIT, exit.as_ptr()),
+    ];
+    // SAFETY: menu and the NUL-terminated text are live throughout these calls.
+    if !items
+        .into_iter()
+        .all(|(flags, id, text)| unsafe { AppendMenuW(menu.0, flags, id, text) != 0 })
+        || unsafe { SetMenuDefaultItem(menu.0, MENU_OPEN_SETTINGS as u32, 0) } == 0
+    {
+        record_shell_error();
+        return;
     }
 
-    let point = icon_rect(window).map_or_else(
-        || {
+    let rect = icon_rect(window);
+    let point = rect
+        .as_ref()
+        .map(|rect| POINT {
+            x: rect.left + (rect.right - rect.left) / 2,
+            y: rect.top + (rect.bottom - rect.top) / 2,
+        })
+        .or(anchor)
+        .unwrap_or_else(|| {
             let mut cursor = POINT::default();
             // SAFETY: cursor points to writable stack storage.
             unsafe { GetCursorPos(&mut cursor) };
             cursor
-        },
-        |rect| POINT {
-            x: (rect.left + rect.right) / 2,
-            y: (rect.top + rect.bottom) / 2,
-        },
-    );
+        });
+    let exclude = rect.map(|rect| TPMPARAMS {
+        cbSize: size_of::<TPMPARAMS>() as u32,
+        rcExclude: rect,
+    });
     // SAFETY: The window and menu are valid for the entire nested tracking loop.
     let selected = unsafe {
-        let selected = TrackPopupMenu(
-            menu,
-            TPM_LEFTALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD,
+        if SetForegroundWindow(window) == 0 && GetForegroundWindow() != window {
+            record_shell_error();
+        }
+        TrackPopupMenuEx(
+            menu.0,
+            TPM_LEFTALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_VERTICAL | TPM_WORKAREA,
             point.x,
             point.y,
-            0,
             window,
-            std::ptr::null(),
-        ) as usize;
-        DestroyMenu(menu);
-        PostThreadMessageW(GetCurrentThreadId(), WM_NULL, 0, 0);
-        Shell_NotifyIconW(NIM_SETFOCUS, &notification_id(window));
-        selected
+            exclude
+                .as_ref()
+                .map_or(std::ptr::null(), std::ptr::from_ref),
+        ) as usize
     };
+    drop(menu);
+    // SAFETY: the owner remains alive after the native popup has closed.
+    unsafe {
+        if PostMessageW(window, WM_NULL, 0, 0) == 0 {
+            record_shell_error();
+        }
+        if selected == 0 && GetForegroundWindow() == window {
+            Shell_NotifyIconW(NIM_SETFOCUS, &notification_id(window));
+        }
+    }
 
-    let event = match selected {
+    if let Some(event) = menu_event(selected, state) {
+        send_tray_event(event);
+    }
+}
+
+fn menu_event(selected: usize, state: TrayState) -> Option<TrayEvent> {
+    Some(match selected {
         MENU_OPEN_SETTINGS => TrayEvent::OpenSettings,
         MENU_OPEN_MANAGER => TrayEvent::OpenManager,
         MENU_TOGGLE_PAUSE => TrayEvent::SetPaused(!state.paused),
@@ -606,9 +628,18 @@ fn show_menu(window: HWND) {
             revision: state.config_revision,
         },
         MENU_EXIT => TrayEvent::Exit,
-        _ => return,
-    };
-    send_tray_event(event);
+        _ => return None,
+    })
+}
+
+struct PopupMenu(HMENU);
+
+impl Drop for PopupMenu {
+    fn drop(&mut self) {
+        if !self.0.is_null() && unsafe { DestroyMenu(self.0) } == 0 {
+            record_shell_error();
+        }
+    }
 }
 
 fn add_tray_icon(window: HWND) -> Result<(), String> {
@@ -616,10 +647,7 @@ fn add_tray_icon(window: HWND) -> Result<(), String> {
     // SAFETY: all referenced resources belong to the tray thread.
     unsafe {
         if Shell_NotifyIconW(NIM_ADD, &data) == 0 {
-            return Err(format!(
-                "Shell_NotifyIconW(NIM_ADD) failed: {}",
-                GetLastError()
-            ));
+            return Err("Shell_NotifyIconW(NIM_ADD) failed".to_owned());
         }
         data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
         VERSION_FOUR.set(Shell_NotifyIconW(NIM_SETVERSION, &data) != 0);
@@ -668,18 +696,9 @@ struct Appearance {
 
 fn notification_data(window: HWND) -> Result<(NOTIFYICONDATAW, Appearance), String> {
     let state = tray_state();
-    let theme_id = if light_shell_theme() { 207 } else { 201 };
-    let state_id = match state.icon() {
-        Icon::Rules => 0,
-        Icon::Touchpad => 1,
-        Icon::All => 2,
-        Icon::Paused => 3,
-        Icon::Warning => 4,
-        Icon::Error => 5,
-    };
     let appearance = Appearance {
-        resource: theme_id + state_id,
-        size: icon_size(window),
+        resource: icon_resource(state.icon(), light_shell_theme()),
+        size: notification_icon_size(window),
         tooltip: status_text(state, TRAY_LANGUAGE.get()),
     };
     let Appearance { resource, size, .. } = appearance;
@@ -712,20 +731,38 @@ fn icon_rect(window: HWND) -> Option<RECT> {
     (unsafe { Shell_NotifyIconGetRect(&id, &mut rect) } >= 0).then_some(rect)
 }
 
-fn icon_size(window: HWND) -> i32 {
-    let mut dpi = 96;
-    if let Some(rect) = icon_rect(window) {
-        let mut dpi_y = 96;
-        // SAFETY: the rectangle and mutable DPI outputs are valid.
-        unsafe {
+fn icon_resource(icon: Icon, light: bool) -> u16 {
+    let theme = if light { 207 } else { 201 };
+    theme
+        + match icon {
+            Icon::Rules => 0,
+            Icon::Touchpad => 1,
+            Icon::All => 2,
+            Icon::Paused => 3,
+            Icon::Warning => 4,
+            Icon::Error => 5,
+        }
+}
+
+fn notification_icon_size(window: HWND) -> i32 {
+    let mut dpi = 0;
+    let mut dpi_y = 0;
+    // SAFETY: the optional monitor rectangle and DPI outputs are valid, and
+    // SM_CXSMICON is the notification area's small-icon metric.
+    unsafe {
+        if let Some(rect) = icon_rect(window) {
             let monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
-            if !monitor.is_null() {
-                GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
+            if !monitor.is_null()
+                && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y) < 0
+            {
+                dpi = 0;
             }
         }
+        if dpi == 0 {
+            dpi = GetDpiForSystem().max(96);
+        }
+        GetSystemMetricsForDpi(SM_CXSMICON, dpi).clamp(16, 48)
     }
-    // SAFETY: SM_CXSMICON is a valid system metric.
-    unsafe { GetSystemMetricsForDpi(SM_CXSMICON, dpi) }.clamp(16, 48)
 }
 
 fn light_shell_theme() -> bool {
@@ -776,7 +813,6 @@ struct OwnedIcon {
     handle: HICON,
     resource: u16,
     size: i32,
-    menu_bitmap: Option<Rc<OwnedBitmap>>,
 }
 
 impl OwnedIcon {
@@ -799,27 +835,11 @@ impl OwnedIcon {
                 unsafe { GetLastError() }
             ));
         }
-        let mut icon = Self {
+        Ok(Self {
             handle,
             resource,
             size,
-            menu_bitmap: None,
-        };
-        icon.menu_bitmap = icon.copy_menu_bitmap().map(Rc::new);
-        Ok(icon)
-    }
-
-    fn copy_menu_bitmap(&self) -> Option<OwnedBitmap> {
-        let mut info = ICONINFO::default();
-        // SAFETY: this icon is live and Windows returns independent bitmap copies.
-        if unsafe { GetIconInfo(self.handle, &mut info) } == 0 {
-            return None;
-        }
-        if !info.hbmMask.is_null() {
-            // SAFETY: GetIconInfo transfers ownership of this bitmap.
-            unsafe { DeleteObject(info.hbmMask) };
-        }
-        (!info.hbmColor.is_null()).then_some(OwnedBitmap(info.hbmColor))
+        })
     }
 }
 
@@ -827,15 +847,6 @@ impl Drop for OwnedIcon {
     fn drop(&mut self) {
         // SAFETY: this is an owned icon loaded without LR_SHARED.
         unsafe { DestroyIcon(self.handle) };
-    }
-}
-
-struct OwnedBitmap(HBITMAP);
-
-impl Drop for OwnedBitmap {
-    fn drop(&mut self) {
-        // SAFETY: the menu has already stopped tracking and been destroyed.
-        unsafe { DeleteObject(self.0) };
     }
 }
 
@@ -961,6 +972,56 @@ fn copy_wide(value: &str, destination: &mut [u16]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tray_callback_decodes_legacy_and_signed_version_four_anchors() {
+        let packed = (220usize << 16) | (-320i16 as u16 as usize);
+        let context = ((TRAY_ICON_ID << 16) | WM_CONTEXTMENU) as LPARAM;
+        let (message, anchor) = tray_callback(true, packed, context).unwrap();
+        let anchor = anchor.unwrap();
+        assert_eq!((message, anchor.x, anchor.y), (WM_CONTEXTMENU, -320, 220));
+        assert!(
+            tray_callback(true, u32::MAX as usize, context)
+                .unwrap()
+                .1
+                .is_none()
+        );
+        assert!(tray_callback(true, packed, WM_CONTEXTMENU as LPARAM).is_none());
+        assert!(
+            tray_callback(
+                true,
+                packed,
+                ((TRAY_ICON_ID << 16) | WM_RBUTTONUP) as LPARAM
+            )
+            .is_none()
+        );
+        let (message, anchor) =
+            tray_callback(false, TRAY_ICON_ID as usize, WM_RBUTTONUP as LPARAM).unwrap();
+        assert_eq!(message, WM_RBUTTONUP);
+        assert!(anchor.is_none());
+    }
+
+    #[test]
+    fn status_title_and_cancel_never_dispatch_commands() {
+        let state = TrayState {
+            rules_enabled: true,
+            config_revision: 27,
+            ..TrayState::default()
+        };
+        assert!(menu_event(MENU_STATUS, state).is_none());
+        assert!(menu_event(0, state).is_none());
+        assert!(matches!(
+            menu_event(MENU_TOGGLE_RULES, state),
+            Some(TrayEvent::SetRules {
+                enabled: false,
+                revision: 27
+            })
+        ));
+        assert!(matches!(
+            menu_event(MENU_TOGGLE_PAUSE, state),
+            Some(TrayEvent::SetPaused(true))
+        ));
+    }
 
     #[test]
     fn tooltip_copy_is_bounded_and_nul_terminated() {
