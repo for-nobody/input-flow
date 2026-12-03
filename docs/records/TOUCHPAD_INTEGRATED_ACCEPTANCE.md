@@ -1,6 +1,6 @@
 # InputFlow · v1.0.0 便携发行与联合回归执行记录
 
-> 2026-12-03（Australia/Brisbane）· 临时 ZIP 已构建，正式候选与实体联合验收待完成。
+> 2026-12-03（Australia/Brisbane）· 正式候选已固定，本机回归已取证，联合验收仍未结项。
 > 验收条件见[任务卡](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
 
 ## 开工基线
@@ -127,3 +127,92 @@ ProductVersion 附带构建提交后缀。
 
 同窗和跨窗物理打字、指向／绘制、面板数字与四则、切层焦点、恢复、锁屏与睡眠均待操作者使用正式候选执行。
 C02 历史 `FAIL` 原样保留。正式发行仍以最终包证据及维护者决定为准。
+
+## 正式候选
+
+按照维护者确认，创建本地提交 `d4e74c2cd682fa69feeb33626bb4e652ff974355`。使用普通用户会话，
+从干净工作树执行 `scripts/package-release.ps1 -RequireClean -SkipRestore -OutputRoot target/acceptance/v1.0.0-release-candidate/package`，
+退出 `0`。重复完整 Rust／WinUI 联合构建、资源检查、共享运行时预检及两语包内冒烟。
+
+| 正式产物 | SHA-256 |
+|---|---|
+| `InputFlow-1.0.0-win-x64.zip` | `BA6FB1EB048D4C29E76F90BC1B67F58686C62E83035F82BF693495ECADE908DF` |
+| `InputFlow.exe` | `E20C8EFE2C3FB1DD58A255C283B5FD8185EF0507FFE09466FBFDADDF0AFEC9B3` |
+| `inputflow-agent.exe` | `8F0D01DDF9A754AF71702AEB020BD39CD82575DF6105A0A4E49ECF87A11BDBD6` |
+| `InputFlow.Settings.exe` | `AE6552647B74651668B8B239CCF860A0ECBF77C277206F2C22318C4499BA594E` |
+| `InputFlow.Settings.dll` | `5C79898D40133F02749EC2A763C1D4135E83B30046A5A0804FE27FC13803877A` |
+
+目录为 `target/acceptance/v1.0.0-release-candidate/`。样本 ZIP 大小 **12,144,102 bytes**，解压
+**45,679,183 bytes**。`package/SHA256SUMS.txt` 与独立解压复算一致。`zip-audit.json` 记录
+`worktree_dirty=false`、98 个文件和 47 项实际启动文件。`zip-files.txt` 和 `zip-native-imports.txt`
+记录路径及 PE 导入。依赖与目录布局沿用上节的审计结果。后续试次只引用本正式 ZIP。
+
+### 正式候选分发和配置
+
+| ID | 结果与证据 |
+|---|---|
+| R01 | `PASS` · `zip-audit.json` 确认发行渠道、清单、版本、x64 文件、解压和许可边界。ZIP 与 `package/SHA256SUMS.txt` 一致。 |
+| R02 | `PASS` · 本机程序化冷启动。中文和空格解压路径，不同启动工作目录，普通权限下 Agent IPC 就绪、初始零启用规则、Settings 成功连接。实载 .NET Desktop Runtime `10.0.15`（CoreCLR `10,0,1526,53008`）、Windows App Runtime `2.7.0.0` x64（WinUI DLL 来自 `Microsoft.WindowsAppRuntime.2` 注册包）、Agent VC++ `14.52.37029.0`。`NOT TESTED` · 干净 Windows 客体。 |
+| R03 | `PASS` · 桌面空 .NET 根及 x86 宿主分支均显示所缺的 x64 .NET 要求和单一关闭按钮，阻止应用启动，解除注入后成功。隔离账户 `--check-only` 验证 Windows App Runtime 不可用（`0x80670016`）与叠加 .NET 不可用（`0x80008083`）时退出 `2`。分别见 `app-runtime-absent.log`、`dotnet-and-app-runtime-absent.log`。`NOT TESTED` · 独立 VC++ 缺失、Windows App Runtime 弹窗及其它不兼容版本分支。 |
+| R04、R05 | `PASS` · 缺 PRI、损坏 Agent／Settings、旧 Agent 冲突、Agent 约 12 秒就绪超时均可诊断，解除后重试可启动。并发启动和托盘打开复用同一 Agent 和一个 Settings 窗口，最小化复用同一窗口并回到前台，Settings 关闭后 Agent 继续，托盘退出 `0`，测试配置哈希相等。`NOT TESTED` · 操作系统拒绝前台激活后的任务栏闪烁。 |
+| U01、V10 | `PASS` · 公开 v0.9.0 Agent 实际保存两条禁用规则为 v4，正式候选读取后盘上字节保持，显式保存为 v8，备份由旧 Agent 成功读回。v7 迁移经典布局 12 区并保留实验偏好，v8 几何和 `0.005` 间距一致。v9 和无法读取的独占锁配置均返回 `persistence_failed`、保持旧字节。见 `ipc-upgrade.log` 和 `upgrade-live-adefcee7/results.json`。 |
+| U02 | `PASS` · `autostart-73624229/results.json`。在隔离 Startup 目录核对默认关闭、旧目标更新、重复启用只有一个快捷方式、禁用、配置数据保持。`NOT TESTED` · 通过真实重新登录验证只启动 Agent。 |
+| A01 | `PASS` · 中英互切并重开关于页。两个语言各读到 7 项 UIA 名称、4 个可获焦操作，分别打开 2 篇本地许可文档，480×400 px 时各有滚动提供者。版本、x64 架构和版权与包一致，测试前后语言偏好哈希相等。`NOT TESTED` · Narrator 实际朗读、实体 Tab 顺序和其它缩放。见 `about-desktop.log`。 |
+
+启动链路原始证据为 `package/verification-074f071b/results.json` 和 `launcher-desktop.log`。
+`desktop-status.json` 记录启动器、双语 UIA、真实 IPC 与源码原生交互覆盖层的退出码均为 `0`。
+正式包 Agent 通过 `--live`、`--live-panel` 和 `--live-closeout`，包含斜边布局保存／读回、
+连续外部写入和过期确认、断线清除旧录制及恢复新录制的程序化场景。原生覆盖层用例记录于 `overlay.log`。
+
+### 正式候选实体试次
+
+操作者在本机直接操作。证据位于正式候选的 `operator-field/`。Agent 从正式 ZIP 的解压副本启动，
+使用独立配置和有时限的测试进程。Windows 原生单指轻点开工读数为 `0`。检测到一台触控板，
+有效板面 `126.9 × 71.2 mm`，一个 `2560 × 1440` 显示器，主屏原点 `(0,0)`。
+双框目标记录 `96 DPI`、`HKL=0x08040804`，开工 Num Lock 开启。
+
+| ID | 现场结果 | 证据 |
+|---|---|---|
+| T5 普通规则 | 触控板总开关关闭时，键加鼠标、两键组合、同键双击、四方向、前缀回放以及 F12 暂停／恢复均有目标消息。第一轮为 `3456789a1`。期间记录过一次 F10 的系统键消息，此后有一次动作日志完整插入 2 条而目标只记录到带标记的 `2` 抬起。操作者确认前几次未输入 `2`。清场后，`F8` 长按一次输入 `1`，`F5` 长按加右键的后两次各输入一次 `2`。保留第一次异常及其未确定的归因。 | `target-A.log`、`ordinary-before.json`、`ordinary-after.json`、`appdata/InputFlow/agent.log` |
+| T5 · 触控板待机 | `PASS` · 实验总开关开启、Touch Click 关闭、面板与演示均未活动。操作者用 F12 恢复，三次 `F5` 长按加实体右键均命中。三个动作各完整插入 2 条，每次有一对标记键盘按放，左框为 `222`。此子集保留前述总开关关闭态首次异常。 | `ordinary-standby-before.json`、`target-A.log` 序号 3596–3609、`appdata/InputFlow/agent.log` |
+| D01、D02 | 真实触控板后台采样累计 543 份报告时，报告全部来自后台输入，设备有效且使用物理尺度。板面模式打开期间 Touch Click 保持关闭，状态 `output_allowed=false`，点击请求和插入均为 0。单板与这次设备覆盖通过。 | `mode-output-ready.json`、`panel-calculator-first.json` |
+| C01 · 短触／双触／长触 | 三次带 Agent 标记的左击和一次右击，累计请求／插入 `0/0 → 8/8`。计划的四次短触中有一次未形成输出。双触的第二次抬起仍带标记，双框工具未记录 `WM_LBUTTONDBLCLK`。长触得到一对右键及上下文菜单，随后没有标记左击。左右半板短触需单独重验。 | `click-on-before.json`、`target-A.log` 序号 980–987、`mode-status.jsonl` |
+| C02 · 关闭态跨窗对照 | `PASS` · 约 35 秒，A 左框的 213 条字符消息均无 Agent 标记。指针停在 B 左框时，焦点留在 A，B 无字符或标记点击。Touch Click 始终关闭。 | `click-off-before.json`、`target-A.log` 序号 231–971、`target-B.log` |
+| C02 · 实验开启跨窗首轮 | F6 标记间隔 **49.05 秒**，A 左框收到 432 条字符消息，B 未收字符。结束后 **1.987 秒**，B 左框收到一对带 `0x494E5055` 标记的左键按放，随后物理 F7 到达 B，确认焦点切换。本段点击请求／插入 `8/8 → 10/10`。操作者不确定其时是否主动轻触。该点击原样保留，和历史可确认的无意触 `FAIL` 一起列入证据。 | `target-A.log` 序号 995–2661、`target-B.log` 序号 4–7、`cross-window-paused.json` |
+| C02 · 实验开启跨窗复试 | **24.46 秒**短样本。A 左框收到 140 条字符消息，焦点一直留在 A，B 无新增消息。F6 结束后至少五秒内无标记点击，请求／插入仍为 `10/10`。操作者确认没有跑焦。 | `target-A.log` 序号 2675–3228、`target-B.log`、`mode-status.jsonl` |
+| C02 · 实验开启同窗 | 起始后 **12.34 秒**，A 左框已收到 86 条字符消息。操作者报告无意按下触控板。A 右框收到未标记的左键按放并获焦，随后收到一条字符消息。此段合成请求／插入仍为 `10/10`。试次在实际按压后中断，连续打字和定向擦碰仍需完整比较。 | `target-A.log` 序号 3234、3580–3583 及随后字符、`same-window-paused.json` |
+| V08 | 持触时 Tab，左焦点转到右框后旧触零输出。重新触碰一次 `5` 只在右框出现一个字符，确认／请求／插入累计从 `12/24/24` 到 `13/26/26`。操作者确认此前左框的额外数字来自物理错格。 | `target-A.log`、`mode-status.jsonl` |
+| O1 · Num Lock 开启 | Windows 标准计算器实际读到四式结果 `10、6、16、4`。操作者报告一次把 `2` 定位至 `0`。该段累计确认／请求／插入增加 `17/34/34`，含额外的定位触碰。 | `panel-calculator-first.json`、`mode-status.jsonl`、操作者现场反馈 |
+| O1 · Num Lock 关闭 | Windows 标准计算器 UIA 按顺序记录 `10、6、16、4`，四项都为 Num Lock 关闭，目标 HKL 和 DPI 与双框一致。累计确认／请求／插入 `30/60/60 → 46/92/92`，正好 16 次单区操作。退出后系统恢复 Num Lock 开启。三组指定数字串完整复验仍待执行。 | `calculator-display.jsonl`、`mode-status.jsonl` |
+| O1 · Excel Enter | `PASS` · 操作者确认 Num Lock 开启与关闭时，测试单元格 `A1`、`A2` 分别提交 `2`，Enter 将焦点移至后一格。一次 `0` 来自物理错格。累计确认／请求／插入 `48/96/96 → 53/106/106`，对应四次正确操作与一次额外触碰。单元格值和焦点由操作者现场读回。 | `mode-status.jsonl`、操作者现场反馈 |
+| P01、P02 · 相对单屏 | 红环、黄点与蓝色常驻笔迹按预设进入。临时鼠标期间与返回后同为 336 段，清屏归零，Esc 后回 `ready`。操作者报告有一次再次按 `Alt+4` 后未能返回，随后复试正常。目标在临时鼠标试次还收到两次未标记的 `4`，具体物理组合与两次送达的对应关系未确认。保留间歇异常，P02 不给全项通过。 | `mode-status.jsonl`、`target-A.log` 序号 196–203、操作者现场反馈 |
+| L01 · 两种锁屏恢复 | `PASS`。离板与保持接触锁屏都记录到 `active → session_inactive → ready → active`。每轮锁屏期间计数不增，解锁后第一次双击 `F9` 成功。两次新触 `5` 使计数 `46/92/92 → 47/94/94 → 48/96/96`，左框为 `55`。两次解锁后目标 HKL 均为 `0x04090409`。 | `mode-status.jsonl`、`target-A.log` 序号 204–229、操作者确认 |
+| L02 · 实际睡眠与唤醒 | `NOT TESTED`。本机 `powercfg /a` 报告支持 S0 低电量待机。操作者本轮明确暂不执行睡眠试次。 | 最短复验为正式包面板活动中手指离板、实际睡眠、唤醒后首次双击 `F9` 并验证新触单次输出。 |
+
+普通规则试次的测试 Agent 按托盘正常退出。面板阶段从同一正式包以同一隔离配置重启，清除只读观察参数，
+所以两个进程的性能会话分别记录。最终隔离 Agent 和 A、B 均正常退出 `0`，日常配置哈希和原生轻点原值一致。
+实体试次结束时 Num Lock 为关闭，包内程序化复验完成后将其恢复至开工的开启态并回读。见 `finish.json` 和
+`keyboard-restoration.json`。
+
+| 性能采样 | 时长／观测 | CPU 时间与采样末尾资源 | Hook 和查询 |
+|---|---|---|---|
+| `resource-samples.csv` · 普通规则 | 283.68 秒，365 个观测事件 | CPU 2.28 秒，工作集 14.17 MiB，私有 2.86 MiB，9 线程，193 句柄 | 回调 P95 118 µs，最大 315,313 µs，IPC RTT 最大 2.761 ms |
+| `mode-resources.csv` · 后段混合与待机 | 440.50 秒，最后一次采样累计 3,843 个观测事件 | 进程累计 CPU 17.77 秒，工作集 19.53 MiB，私有 3.97 MiB，10 线程，229 句柄 | 回调 P95 108 µs，最大 4,088 µs，IPC RTT 最大 3.851 ms |
+
+以上是两个独立进程的时段采样，第二段结束前切到待机并进行了三次普通规则试次。普通规则段的回调最大值
+保留于原始样本，原因未定。30 分钟真实混合运行和 [G-POST 长测](../planning/POST_RELEASE_SOAK.md) 仍为 `NOT TESTED`。
+
+### 遗留试次与发行判断
+
+| 项目 | 判定与最短复验 |
+|---|---|
+| C02 · 误触错投 | `FAIL` · 继承已确认的第四版跨窗错投。正式候选一次在 F6 后产生标记点击，是否主动轻触未确认。另一轮跨窗 24.46 秒无错投。同窗发生一次真实按压后换焦。保持指针跨窗悬停，在关闭和实验开启态各执行同窗／跨窗自然打字每组 5–10 分钟，随后另做定向擦碰、慢滑折返、拖选、滚动、物理键和外接鼠标。记录每轮停键后五秒和实际触碰意图。 |
+| T5、P02 · 间歇异常 | `FAIL` · T5 早期有一次动作报告插入完整、目标缺标记按下。后续关闭态两次和待机态三次均正确。复验时逐次标记 `F5` 持续时间和右键先后，比对焦点与同一批按放。P02 在已有笔迹时曾出现返回异常和目标额外 `4`，随后恢复。记录完整 `Alt` 与 `4` 按放及模式状态，分开测试每次释放 Alt 和持续按住 Alt。当前因果未确认。 |
+| D01、D02、C01、C03、C04、L03–L06 · 设备与取消 | `NOT TESTED` · 剩余实体分支。逐个复验左右半板主动短触、临界长触、持触时暂停／录制／改配置／换焦点／切模式，随后核对新触。验证原生轻点开启及未知、第二设备、可拔插板恢复、经授权的提升目标及 Explorer 重启。故障注入和 IPC 已有构建证据，实体设备和系统会话边界待补。 |
+| P01–P06 · 演示 | `NOT TESTED` · 剩余分支。用正式包试限时墨迹、绝对边缘和缓冲上限，再用不同缩放的左侧副屏测试四角与热插拔，检查窗口及全屏可见性；分别从会议接收端观察整屏和单窗共享。 |
+| O1、V01–V09、V11 · 面板 | `NOT TESTED` · 剩余实体或 UI 分支。两种 Num Lock 分别在双框、记事本和计算器输入 `2468`、`505`、`55`。完成移动斜边的 `aba`、混合几何、双入口草稿和 Manager 实际编辑、切层／录制及持触取消、媒体六键、演示翻页和参考布局／盲输计时。正式包的 IPC 和历史实机证据见上表。 |
+| L01、L02 · 生命周期 | 面板两种锁屏 `PASS`。睡眠按操作者要求暂缓，`NOT TESTED`。另需在触控点击和激光笔活动态覆盖适用的锁屏、实际睡眠唤醒、接触取消和恢复后首个新动作。 |
+| R02、R03、R05、U02、A01 · 环境 | `NOT TESTED` · 剩余环境。准备隔离的干净 Windows x64 客体，逐个覆盖缺失或不兼容运行时、首次真实登录／移除与任务栏闪烁。在普通 Windows 上执行实体 Tab 和 Narrator 复验。 |
+
+联合验收保持未结项。建议暂缓正式发行，优先补稳定路径异常及核心安全试次。全部回归结束后再按维护者要求
+推送 GitHub。Release 另行安排。冻结的提交和 ZIP 校验值继续作为本轮取证依据。
