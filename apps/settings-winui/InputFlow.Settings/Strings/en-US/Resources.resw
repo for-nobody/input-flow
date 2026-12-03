@@ -125,10 +125,13 @@
   <data name="RecoveryBoundaryInfo.Title" xml:space="preserve"><value>Configuration recovery boundary</value></data>
   <data name="RecoveryBoundaryInfo.Message" xml:space="preserve"><value>The current protocol has no configuration recovery API. If recovery_required appears, restart the Agent and reload the formal configuration; this page will not claim recovery succeeded.</value></data>
   <data name="AboutPageTitle.Text" xml:space="preserve"><value>About InputFlow</value></data>
-  <data name="AboutScopeText.Text" xml:space="preserve"><value>Supported triggers: key_chord, key_mouse_button, hold, hold_mouse_button, and mouse_direction; supported action: key_chord. Each capture observes one key or mouse button.</value></data>
-  <data name="AboutDistributionText.Text" xml:space="preserve"><value>The v0.9.0 x64 portable package is unpackaged and carries self-contained .NET and Windows App SDK components. Microsoft Visual C++ Redistributable 2015–2022 x64 is still required. Closing this window does not stop the Rust Agent, hooks, or tray icon.</value></data>
-  <data name="AboutLicenseText.Text" xml:space="preserve"><value>The project uses the MIT License. Project and third-party license files are included with the distribution. Sign-in autostart is disabled by default and can be managed with the included enable, status, and disable scripts.</value></data>
-  <data name="AboutLimitationsText.Text" xml:space="preserve"><value>Not supported: Fn, arbitrary three-key chords, per-application rules, opening programs/folders/web pages, or sign-in startup and system accessibility switches inside Settings.</value></data>
+  <data name="AboutDescription.Text" xml:space="preserve"><value>Create keyboard and mouse rules and use touchpad controls on Windows.</value></data>
+  <data name="AboutLicenseButton.Content" xml:space="preserve"><value>MIT License</value></data>
+  <data name="AboutNoticesButton.Content" xml:space="preserve"><value>Third-party notices</value></data>
+  <data name="AboutProjectLink.Content" xml:space="preserve"><value>Project homepage</value></data>
+  <data name="AboutIssuesLink.Content" xml:space="preserve"><value>Report an issue</value></data>
+  <data name="About_LegalUnavailable" xml:space="preserve"><value>Could not read {0} from the application folder.</value></data>
+  <data name="About_Close" xml:space="preserve"><value>Close</value></data>
 
   <data name="LogicalKeyCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Logical key</value></data>
   <data name="LogicalKeyCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Select the stable logical key identity.</value></data>
@@ -180,7 +183,7 @@
   <data name="Status_WithLastErrorFormat" xml:space="preserve"><value>{0}  Last error: {1}</value></data>
   <data name="PauseButton_ResumeAutomationName" xml:space="preserve"><value>Resume Agent</value></data>
   <data name="PauseButton_PauseAutomationName" xml:space="preserve"><value>Pause Agent</value></data>
-  <data name="About_VersionFormat" xml:space="preserve"><value>Settings v{0}  Agent v{1}  process architecture {2}  configuration Schema v{3}</value></data>
+  <data name="About_VersionFormat" xml:space="preserve"><value>Version {0} · {1}</value></data>
   <data name="Reconnect_FailedTitle" xml:space="preserve"><value>Reconnect failed</value></data>
   <data name="ReloadDialog_Title" xml:space="preserve"><value>Discard the unsaved draft?</value></data>
   <data name="ReloadDialog_Message" xml:space="preserve"><value>Reloading discards unsaved Settings changes and does not modify the Agent.</value></data>

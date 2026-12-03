@@ -1,42 +1,57 @@
 InputFlow third-party notices
 =============================
 
-InputFlow v0.9.0 includes or redistributes third-party software. InputFlow's
-own source code is licensed under the MIT License in LICENSE. Third-party
-components remain subject to their respective licenses.
+InputFlow
+Copyright (c) 2026 for-nobody
 
-Rust dependencies locked by Cargo.lock
---------------------------------------
+The InputFlow project is licensed under the MIT License. The full project
+license is LICENSE in the source tree and LICENSE.txt in the portable ZIP.
+Third-party components remain subject to their own terms and notices.
+
+Rust dependencies used by the Windows x64 release binaries
+----------------------------------------------------------
 
   itoa 1.0.18                 MIT OR Apache-2.0
   memchr 2.8.3                Unlicense OR MIT
-  proc-macro2 1.0.107         MIT OR Apache-2.0
-  quote 1.0.47                MIT OR Apache-2.0
   serde 1.0.229               MIT OR Apache-2.0
   serde_core 1.0.229          MIT OR Apache-2.0
-  serde_derive 1.0.229        MIT OR Apache-2.0
   serde_json 1.0.151          MIT OR Apache-2.0
-  syn 3.0.6                   MIT OR Apache-2.0
-  unicode-ident 1.0.26        (MIT OR Apache-2.0) AND Unicode-3.0
   windows-link 0.2.1          MIT OR Apache-2.0
   windows-sys 0.61.2          MIT OR Apache-2.0
   zmij 1.0.23                 MIT
 
-The release packaging script copies the exact LICENSE, COPYRIGHT, and NOTICE
-files shipped with each locked Cargo dependency into
-Licenses/Rust/<package>-<version>/.
+Rust build-time dependencies used for generated code
+---------------------------------------------------
 
-Microsoft runtime components
-----------------------------
+  proc-macro2 1.0.107         MIT OR Apache-2.0
+  quote 1.0.47                MIT OR Apache-2.0
+  serde_derive 1.0.229        MIT OR Apache-2.0
+  syn 3.0.6                   MIT OR Apache-2.0
+  unicode-ident 1.0.26        (MIT OR Apache-2.0) AND Unicode-3.0
 
-The Windows x64 portable launcher package redistributes Microsoft .NET hosting
-components and Microsoft Windows App SDK bootstrap and projection files under
-Microsoft's applicable redistribution terms. The .NET Desktop Runtime and
-Windows App Runtime are shared prerequisites. The packaging script copies
-licenses and third-party notices into Licenses/DotNet/ and Licenses/NuGet/.
+Licenses/Rust/ contains the upstream license and notice files from the
+locked Windows x64 build graph of the launcher and Agent.
 
-Microsoft Visual C++ Redistributable is an external system prerequisite. It is
-not copied into the InputFlow package and is not removed with InputFlow.
+Components included with the application
+----------------------------------------
 
-This notice is a component inventory, not a replacement for the complete
-license texts supplied in the Licenses directory.
+- .NET x64 apphost (InputFlow.Settings.exe) and nethost.dll. The .NET license
+  and notices are in Licenses/DotNet/Host-<version>/.
+- Microsoft Windows App SDK Foundation, WinUI and Interactive Experiences
+  deliver the native and managed Bootstrap, the background task helper,
+  and the WinUI and SDK projections. Their package terms and upstream
+  notices are in Licenses/NuGet/, along with the Runtime and Base notices.
+- Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll come from the
+  Windows SDK .NET targeting pack. Its folder in Licenses/NuGet/ identifies
+  the exact pack and links the Windows SDK terms and C#/WinRT license.
+- Microsoft's WebView2 loader and projections come from the SDK dependency
+  graph. Their upstream license and notices are in Licenses/NuGet/.
+- The native launcher statically links Microsoft Visual C++ runtime code.
+  The installed Visual C++ Redistributable is used by the Agent.
+
+Shared system prerequisites
+---------------------------
+
+The compatible x64 .NET Desktop Runtime, Windows App Runtime and
+Microsoft Visual C++ Redistributable are installed separately. The
+package does not contain shared runtime packages or their installers.

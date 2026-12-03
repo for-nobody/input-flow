@@ -4,23 +4,25 @@
 
 InputFlow is a local keyboard and mouse combination tool. `inputflow-agent.exe` owns the tray icon,
 input hooks, formal configuration, and IPC. `InputFlow.Settings.exe` runs only while you configure the
-application. The public preview has yet to complete 24-hour or 72-hour endurance tests.
+application. This guide covers the v1.0.0 portable candidate. The formal 24- and 72-hour soak tests remain pending.
 
 ## First run
 
-1. Get the portable ZIP and its `SHA256SUMS.txt`. Verify the supplied checksum with
-   `Get-FileHash .\InputFlow-0.9.0-win-x64.zip -Algorithm SHA256`.
+1. Get the candidate ZIP from the maintainer's acceptance location. Published files will appear on
+   [GitHub Releases](https://github.com/for-nobody/input-flow/releases). Run
+   `Get-FileHash .\InputFlow-1.0.0-win-x64.zip -Algorithm SHA256` and compare it with `SHA256SUMS.txt`.
 2. Extract the complete ZIP into a user-writable directory. Keep the application files and resources together.
 3. Double-click `InputFlow.exe`. It checks the files and runtimes, starts or reuses the Agent, and opens Settings.
    If it reports a problem, resolve the listed item and run it again.
 4. Close Settings when done. The Agent stays in the notification area and can reopen Settings from its tray menu.
    A first run has no sample rules enabled.
 
-The portable launcher package targets native Windows x64, starting at Windows 10 build 17763 within the
-runtimes' supported Windows releases. It requires a compatible .NET 10 Desktop Runtime x64, a Windows App
-Runtime x64 compatible with Windows App SDK 2.5.1, and Microsoft Visual C++ Redistributable x64
-(`VCRUNTIME140.dll`). The ZIP carries the Settings bootstrap files, app resources and license files.
-`package-manifest.json` identifies the entry points and requirements for this build.
+The portable package targets native Windows x64 and declares build 17763 as its minimum. The compatible
+runtimes and OS versions determine where it can run. The acceptance record identifies the clean environments
+tested. Install compatible x64 .NET 10 Desktop Runtime, Windows App Runtime loadable by the Windows App SDK
+2.5.1 bootstrap, and Microsoft Visual C++ Redistributable (`VCRUNTIME140.dll`) separately.
+The ZIP carries the Settings bootstrap files, app resources, and licenses.
+`package-manifest.json` lists the entry points and requirements for this build.
 
 The originally published v0.9.0 ZIP uses `inputflow-agent.exe` followed by **Open Settings** from its tray menu.
 Its release notes describe that artifact and its bundled runtimes.
@@ -47,7 +49,7 @@ After saving, hold the activation key and move the mouse. Pointer movement alway
 trigger at most once and rearms after release. A failed, released, or timed-out candidate replays the withheld
 activation key on a best-effort basis.
 
-## Touchpad Manager (development builds)
+## Touchpad Manager
 
 1. Select **Touchpad** in the main window. Turn on **Touchpad support (experimental)** and choose **Apply all changes**.
 2. After Settings reads back the applied configuration, choose **Open Touchpad Manager**. Use **Overview** to check
@@ -63,8 +65,9 @@ activation key on a best-effort basis.
 Touch Click is experimental and off by default. When enabled, the Agent synthesizes clicks only if Windows
 reports that single-finger tapping is off. A short tap that starts within 100 ms of a physical editing keypress
 is discarded, including when the finger lifts later. Windows still handles physical presses, dragging, and
-scrolling. Unintended clicks and focus changes can still occur. Press `F12` to pause the Agent, or turn off
-Touch Click in the Manager and apply the change.
+scrolling. Unintended clicks and focus changes can still occur. A previous field trial recorded characters
+entering the wrong window while typing. Press `F12` to pause the Agent, or turn off Touch Click in the
+Manager and apply the change.
 
 When disconnected, Settings labels cached information as last known. Reconnect to review the Agent's current
 configuration before applying your draft.
@@ -96,10 +99,17 @@ program directory, run the enable script from the new directory to update the sh
 
 ## Upgrade and remove
 
-To upgrade, close Settings, exit the old Agent from the tray, extract the new zip to a new directory, and start
-the new Agent. Keep `%LOCALAPPDATA%\InputFlow` to retain rules, UI language preference, limited backups, and local
-logs. Re-enable autostart from the new directory if you use it. Schema v4 contains mouse-direction rules; do not
-open and save a v4 configuration with an older Agent or Settings build.
+To upgrade, close Settings and exit the old Agent from the tray. Back up and keep `%LOCALAPPDATA%\InputFlow`,
+which contains configuration, language preferences, backups, and logs. Extract the whole ZIP to a new
+directory and open `InputFlow.exe` there. Review your rules, enabled states, direction settings, and saved
+touchpad preferences. If you use autostart, run its enable script from the new directory.
+
+The current Agent reads schemas v1 through v8. It migrates the public v0.9.0 release's v4 rules, keeps
+existing touchpad settings, and converts a v7 numpad into the classic layout. Touch Click defaults to off
+when absent from the old configuration. Migration occurs in memory and the Agent writes v8 when you apply
+changes. When it detects a future schema, it starts in bypass with an empty rule set and refuses to overwrite
+the file. To roll back to v0.9.0, exit the new Agent, restore the pre-upgrade v4 backup, and reopen the old
+copy. Keep the new configuration separately for later use and update the autostart shortcut if enabled.
 
 To remove InputFlow, close Settings, exit the Agent normally, run `Disable-InputFlow-Autostart.cmd`, and delete
 the extracted program directory after confirming that no InputFlow process remains. The per-user data directory
@@ -109,7 +119,8 @@ is retained by default. Delete it manually only if you no longer need its config
 
 - Configuration, UI preferences, and logs: `%LOCALAPPDATA%\InputFlow`.
 - Default logs do not record each key identity; only explicit `--debug-input` diagnostics record detailed input.
-- When reporting a problem, include the InputFlow version, Windows build, rule type and parameters, reproduction
+- Open [Report an issue](https://github.com/for-nobody/input-flow/issues) from About when reporting a problem.
+  Include the InputFlow version, Windows build, rule type and parameters, reproduction
   steps, whether the target process is elevated, and relevant logs with sensitive data removed.
 
 Known gaps include real multi-monitor/cross-DPI hot-plug testing, some special-key hardware, Narrator voice
@@ -117,5 +128,5 @@ availability on other systems, partial `SendInput`, sleep/resume evidence, and 2
 
 ## License
 
-InputFlow uses the MIT License. See `LICENSE.txt` in the package. Third-party notices and full license materials
-are in `THIRD-PARTY-NOTICES.txt` and `Licenses/`.
+InputFlow uses the MIT License. Copyright (c) 2026 for-nobody. Settings About opens the ZIP's
+`LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Upstream license materials are in `Licenses/`.

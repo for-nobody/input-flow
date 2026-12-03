@@ -12,16 +12,11 @@ InputFlow v0.9.0 is available as a public GitHub Pre-release. The final RC-01 bu
 Settings, UI Automation, Narrator, layout, configuration, and physical-input smoke checks. The published ZIP's
 SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
-The development checkout includes same-key double press, experimental Touch Click, a presentation pointer, and
-a virtual touchpad panel. A dedicated Touchpad page opens the Touchpad Manager, which shares one configuration
-draft with the main window. Touchpad migration and the Touch Click hardening stage are complete. Touch Click is
-off by default. Its typing guard can suppress taps immediately after typing. Unintended focus changes can still occur.
-The development ZIP uses a native `InputFlow.exe` launcher and shared x64 runtimes. On a clean Windows 11
-test system, the launcher detected missing .NET and InputFlow ran after .NET 10 was installed.
-[Portable launcher record](docs/archive/portable-launcher/records/PORTABLE_LAUNCHER.md)
-See [current status](docs/status/CURRENT_STATUS.md) for current verification and
-the [touchpad archive](docs/archive/touchpad/README.md) for Stage 1–6 evidence. G-POST is deferred and formal
-soak testing has yet to begin.
+The `v1.0.0` portable candidate is in implementation and integrated acceptance. The checkout includes
+same-key double taps, a presentation pointer, a virtual touchpad panel, and a dedicated Touchpad Manager.
+Touch Click is experimental and off by default. When enabled, unintended clicks or focus changes can
+still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V1.0.0.md) ·
+[Current status](docs/status/CURRENT_STATUS.md) · [Touchpad archive](docs/archive/touchpad/README.md)
 
 ## Architecture and safety boundaries
 
@@ -32,33 +27,34 @@ soak testing has yet to begin.
 - The Agent does not load .NET, WinUI, WebView, or JavaScript runtimes.
 - The hook hot path performs no UI, disk or network I/O, unbounded allocation, unbounded queueing, or UI waits.
 - `F12` is reserved as the emergency bypass and cannot be swallowed by input capture.
-- The project does not use Tauri, React, Node.js, npm, WebView2, or Electron.
+- Settings and the Agent use native Windows interfaces. The portable package includes WebView2
+  loader and projection files supplied by the Windows App SDK dependency graph.
 
 ## Implemented features
 
-- KeyChord, Key+MouseButton, Hold, Hold+MouseButton, and four-direction mouse-movement triggers.
+- Key chords, key plus mouse button, holds, hold plus mouse button, same-key double taps, and
+  keyboard-activated mouse directions.
 - Logical and physical key identities, named keys, scan-code replay, and layout-aware display names.
 - Key-chord actions, persistent rule enablement, validation, atomic save, recovery, and runtime replacement.
 - Rust/Win32 resident Agent with tray controls, single instance handling, and Explorer tray recovery.
 - Versioned, bounded Windows Named Pipe IPC protected for the current user.
 - WinUI rule editing, input capture, connection coordination, diagnostics, and accessible labels/status regions.
-- Schema v4 mouse direction parameters: activation key, net displacement, off-axis tolerance, timeout, and one
-  match per hold. Normal pointer movement always passes through. Schemas v1–v3 migrate deterministically.
+- Schema v8 supports multiple touchpad layouts and custom areas. The Agent reads schemas v1 through v8
+  and migrates existing rules. Normal pointer movement passes through mouse-direction matching.
 
-## Install and run the portable preview
+## Run the Windows x64 portable package
 
-The release package is `InputFlow-0.9.0-win-x64.zip`. It targets Windows x64 and declares Windows 10 build 17763
-as its minimum. The unpackaged directory carries self-contained .NET and Windows App SDK components. Microsoft
-Visual C++ Redistributable 2015–2022 x64 is still required. The first release is unsigned.
+The `InputFlow-1.0.0-win-x64.zip` candidate uses shared x64 .NET 10 Desktop Runtime, Windows App Runtime
+compatible with the Windows App SDK 2.5.1 bootstrap, and Microsoft Visual C++ Redistributable.
 
 1. Verify the downloaded zip against the accompanying `SHA256SUMS.txt`.
 2. Extract the complete archive into a user-writable directory; keep all DLL, PRI, documentation, and license files.
-3. Run `inputflow-agent.exe`, then open Settings from the tray icon.
+3. Double-click `InputFlow.exe`.
 4. Use `F12` to pause or resume immediately. Exit the Agent normally from its tray menu.
 
-The exact published RC artifact is fixed locally and available from the GitHub pre-release linked above. Detailed
-operation, upgrade, autostart, and removal instructions are in the
-[English user guide](docs/guides/USER_GUIDE.en-US.md).
+For the published `v0.9.0` preview, start `inputflow-agent.exe` and open Settings from the tray.
+See the guides for support coverage, upgrading, autostart, and removal.
+[v1.0.0 user guide](docs/guides/USER_GUIDE.en-US.md) · [v0.9.0 notes](docs/releases/V0.9.0.md)
 
 ## Display language and accessibility
 
@@ -126,6 +122,8 @@ target elevation state, and relevant logs with sensitive data removed. Do not up
 complete input traces.
 
 ## License
+
+Copyright (c) 2026 for-nobody.
 
 InputFlow is licensed under the [MIT License](LICENSE). Third-party notices are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt); distribution packages also include the locked dependencies'

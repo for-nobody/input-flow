@@ -11,13 +11,10 @@ InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建
 UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载的 ZIP 已复核 SHA-256。
 参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
-开发检出已接入同键双击、实验性触控板点击、演示激光笔和虚拟操作面板。主窗口的独立触控板页可打开
-管理器，两个窗口共用配置草稿。触控板迁移与防误触加固已结项。触控点击默认关闭，手动启用后仍可能意外点击或改变焦点。
-验收进度见[当前状态](docs/status/CURRENT_STATUS.md)，Stage 1～6
-证据见[触控板归档](docs/archive/touchpad/README.md)。G-POST 已延期，正式长测尚未执行。
-
-开发版便携 ZIP 使用原生 `InputFlow.exe` 和系统共享 x64 运行时。干净 Windows 11 实测能提示缺少 .NET，
-安装 .NET 10 后可启动。[便携包启动器记录](docs/archive/portable-launcher/records/PORTABLE_LAUNCHER.md)
+`v1.0.0` 便携版正在实施与联合验收。开发检出包括同键双击、演示激光笔、虚拟操作面板和独立触控板管理器。
+触控点击是默认关闭的实验功能，手动启用后仍可能意外点击或改变焦点。正式长测尚未执行。
+[v1.0.0 候选说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
+[触控板归档](docs/archive/touchpad/README.md)
 
 ## 架构与安全边界
 
@@ -27,32 +24,32 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 - Agent 不加载 .NET、WinUI、WebView 或 JavaScript 运行时。
 - Hook 热路径不执行 UI、磁盘、网络、无界分配、无界队列或等待 UI。
 - `F12` 保留为紧急旁路；输入录制不能吞掉它。
-- 项目不使用 Tauri、React、Node.js、npm、WebView2 或 Electron。
+- Settings 和 Agent 使用 Windows 原生界面，便携包包含 Windows App SDK 依赖提供的 WebView2 加载器和投影文件。
 
 ## 已实现能力
 
-- KeyChord、Key+MouseButton、Hold、Hold+MouseButton 和鼠标四方向触发器。
+- 按键组合、键加鼠标、长按、长按加鼠标、同键双击和键盘激活的鼠标四方向触发器。
 - logical／physical 键身份、完整具名键、scan-code 回放和布局相关显示名。
 - 键盘组合动作、持久化规则启停、配置验证、原子保存、恢复和运行时热替换。
 - Rust/Win32 常驻 Agent、托盘、单实例和 Explorer 托盘恢复。
 - 版本化、有限帧、当前用户 ACL 的 Windows Named Pipe。
 - WinUI 规则编辑、录制、连接协调、诊断和可访问性支持。
-- Schema v4 鼠标方向参数：激活键、净位移阈值、偏轴容差、超时和一次命中；普通 move 始终直通。
-  Schema v1／v2／v3 保持可读并确定迁移。
+- Schema v8 支持多套触控板布局及自定义区域。Agent 读取 Schema v1～v8 并迁移既有规则。
+  鼠标方向规则始终放行指针移动。
 
-## 安装并运行便携测试版
+## 运行 Windows x64 便携包
 
-发布包名为 `InputFlow-0.9.0-win-x64.zip`，面向 Windows x64，声明最低 Windows 10 build 17763。
-unpackaged 目录随包携带 self-contained .NET 与 Windows App SDK；系统仍需 Microsoft Visual C++
-Redistributable 2015–2022 x64。首版未签名。
+`InputFlow-1.0.0-win-x64.zip` 候选使用系统共享的 x64 .NET 10 Desktop Runtime、
+与 Windows App SDK 2.5.1 Bootstrap 兼容的 Windows App Runtime，以及 Microsoft Visual C++ Redistributable。
 
 1. 使用随附的 `SHA256SUMS.txt` 核对 zip。
 2. 将完整压缩包解压到普通用户可写目录，保留所有 DLL、PRI、说明和许可文件。
-3. 运行 `inputflow-agent.exe`，再从托盘图标打开 Settings。
+3. 双击 `InputFlow.exe`。
 4. 使用 `F12` 紧急暂停或恢复；需要退出时从托盘正常退出 Agent。
 
-精确 RC 附件已在本地固定，并可从上方链接的 GitHub Pre-release 公开下载。完整操作、升级、自启动和
-移除说明见[中文用户指南](docs/guides/USER_GUIDE.md)。
+已公开的 `v0.9.0` 测试版通过 `inputflow-agent.exe` 启动，再从托盘打开 Settings。
+支持范围、升级、自启动和移除步骤见对应指南。
+[v1.0.0 用户指南](docs/guides/USER_GUIDE.md) · [v0.9.0 说明](docs/releases/V0.9.0.md)
 
 ## 显示语言与辅助功能
 
@@ -115,6 +112,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 敏感数据后的相关日志。不要上传私人配置或完整输入轨迹。
 
 ## 许可证
+
+Copyright (c) 2026 for-nobody。
 
 InputFlow 采用 [MIT License](LICENSE)。第三方组件及其许可证见
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)；发布包还包含锁定依赖的完整许可文件。

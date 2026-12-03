@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using InputFlow.Protocol;
 using InputFlow.Settings.Core;
 using Microsoft.Windows.Globalization;
 
@@ -102,7 +104,15 @@ internal static class LocalizationSmoke
                 ? "Unintended clicks" : "意外点击";
             string expectedPresentation = language == UiLanguagePreference.EnglishUnitedStates
                 ? "Enable presentation pointer" : "启用演示激光笔";
+            string version = ProtocolConstants.ProductVersion;
+            Architecture architecture = RuntimeInformation.ProcessArchitecture;
+            bool aboutMatches = language == UiLanguagePreference.EnglishUnitedStates
+                ? page.LocalizationSmokeAbout("About InputFlow", $"Version {version} · {architecture}",
+                    "MIT License", "Third-party notices", "Project homepage", "Report an issue")
+                : page.LocalizationSmokeAbout("关于 InputFlow", $"版本 {version} · {architecture}",
+                    "MIT 许可证", "第三方声明", "项目主页", "反馈问题");
             bool passed = AppResources.CurrentLanguageTag == language &&
+                aboutMatches &&
                 string.Equals(probe.StaticText, expectedStatic, StringComparison.Ordinal) &&
                 string.Equals(page.LocalizationSmokeRulesText, expectedRules, StringComparison.Ordinal) &&
                 string.Equals(AppResources.Get("Preview_Stopped"), expectedDynamic, StringComparison.Ordinal) &&

@@ -16,8 +16,6 @@ namespace InputFlow_Settings;
 
 public sealed partial class MainPage : Page
 {
-    private static readonly Version SettingsVersion =
-        Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 9, 0);
     private readonly DraftSession _draft = new();
     private readonly RuleTriggerFields _triggerFields;
     private readonly List<KeyPicker> _actionPickers = [];
@@ -72,7 +70,10 @@ public sealed partial class MainPage : Page
             .OfType<ComboBoxItem>()
             .First(item => string.Equals(item.Tag as string, App.LanguagePreference, StringComparison.Ordinal));
         _initializingLanguage = false;
-        UpdateVersionText();
+        Assembly assembly = typeof(MainPage).Assembly;
+        VersionText.Text = AppResources.Format("About_VersionFormat",
+            assembly.GetName().Version!.ToString(3), RuntimeInformation.ProcessArchitecture);
+        AboutCopyrightText.Text = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
         _draft.Changed += Draft_Changed;
         _touchpadStatusTimer.Tick += TouchpadStatusTimer_Tick;
         SizeChanged += MainPage_SizeChanged;
@@ -87,6 +88,18 @@ public sealed partial class MainPage : Page
 
     internal string LocalizationSmokeNavigationName =>
         Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(RootNavigation);
+
+    internal bool LocalizationSmokeAbout(
+        string title, string version, string license, string notices, string project, string issues) =>
+        AboutTitle.Text == title &&
+        VersionText.Text == version &&
+        AboutCopyrightText.Text == "Copyright (c) 2026 for-nobody" &&
+        Equals(AboutLicenseButton.Content, license) &&
+        Equals(AboutNoticesButton.Content, notices) &&
+        Equals(AboutProjectLink.Content, project) &&
+        Equals(AboutIssuesLink.Content, issues) &&
+        AboutProjectLink.NavigateUri?.AbsoluteUri == "https://github.com/for-nobody/input-flow" &&
+        AboutIssuesLink.NavigateUri?.AbsoluteUri == "https://github.com/for-nobody/input-flow/issues";
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -166,7 +179,6 @@ public sealed partial class MainPage : Page
 
     private void ApplyAuthoritySnapshot()
     {
-        UpdateVersionText();
         if (!_busy && _coordinator?.LatestConfig is ConfigDocument formal)
         {
             if (!_draft.IsLoaded)
@@ -227,15 +239,30 @@ public sealed partial class MainPage : Page
         RefreshTouchpadControls();
     }
 
-    private void UpdateVersionText()
+    private async void AboutLegal_Click(object sender, RoutedEventArgs e)
     {
-        string agentVersion = _coordinator?.Handshake?.ServerVersion ?? AppResources.Get("Common_NotConnected");
-        VersionText.Text = AppResources.Format(
-            "About_VersionFormat",
-            SettingsVersion.ToString(3),
-            agentVersion,
-            RuntimeInformation.ProcessArchitecture,
-            _coordinator?.Handshake?.SchemaVersion ?? ConfigDocument.CurrentSchemaVersion);
+        var button = (Button)sender;
+        string file = button == AboutLicenseButton ? "LICENSE.txt" : "THIRD-PARTY-NOTICES.txt";
+        string contents;
+        try
+        {
+            contents = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            contents = AppResources.Format("About_LegalUnavailable", file);
+        }
+
+        var text = new TextBlock { Text = contents, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = button.Content,
+            Content = new ScrollViewer { Content = text, MaxHeight = 340 },
+            CloseButtonText = AppResources.Get("About_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        await dialog.ShowAsync();
     }
 
     private void Draft_Changed(object? sender, EventArgs e)

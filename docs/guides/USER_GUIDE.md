@@ -3,22 +3,24 @@
 [English](USER_GUIDE.en-US.md) | [简体中文](USER_GUIDE.md)
 
 InputFlow 是一个本地运行的键盘与鼠标组合工具。`inputflow-agent.exe` 常驻并拥有托盘、输入 Hook、
-配置和 IPC；`InputFlow.Settings.exe` 只在需要配置时运行。首版是公开测试版本，尚未完成 24／72
-小时长时间运行验收。
+配置和 IPC。`InputFlow.Settings.exe` 按需打开。本指南适用于 v1.0.0 便携版候选。正式
+24／72 小时长测尚未执行。
 
 ## 首次运行
 
-1. 获取便携 ZIP 与随附的 `SHA256SUMS.txt`，用
-   `Get-FileHash .\InputFlow-0.9.0-win-x64.zip -Algorithm SHA256` 核对校验和。
+1. 从维护者提供的验收位置获取候选包。正式附件发布后见
+   [GitHub Releases](https://github.com/for-nobody/input-flow/releases)。执行
+   `Get-FileHash .\InputFlow-1.0.0-win-x64.zip -Algorithm SHA256`，将输出与随附的 `SHA256SUMS.txt` 核对。
 2. 将整个 ZIP 解压到普通用户可写目录，保持程序文件和资源完整。
 3. 双击 `InputFlow.exe`。启动器检查文件和运行环境，启动或复用 Agent，再打开设置。
    如弹窗列出问题，处理对应项目后再次双击。
 4. 关闭设置后，Agent 仍留在通知区域，可从托盘重新打开设置。首次启动没有启用的演示规则。
 
-带启动器的便携包面向原生 Windows x64，最低 build 为 17763，适用范围还取决于各运行时支持的
-Windows 版本。需要兼容的 .NET 10 Desktop Runtime x64、与 Windows App SDK 2.5.1 兼容的
-Windows App Runtime x64，以及 Microsoft Visual C++ Redistributable x64（`VCRUNTIME140.dll`）。
-ZIP 保留 Settings 引导文件、应用资源和许可证。`package-manifest.json` 记录该构建的入口和依赖。
+包面向原生 Windows x64，声明最低 build 为 17763。具体系统范围取决于兼容运行时，干净环境的
+实测范围以本版验收记录为准。需要兼容的 .NET 10 Desktop Runtime x64、可由 Windows App SDK 2.5.1
+Bootstrap 加载的 Windows App Runtime x64，以及 Microsoft Visual C++ Redistributable x64
+（`VCRUNTIME140.dll`）。运行库需单独安装。ZIP 保留 Settings 引导文件、应用资源和许可证。
+`package-manifest.json` 记录该构建的入口和依赖。
 
 已发布的首个 v0.9.0 ZIP 通过 `inputflow-agent.exe` 启动，再从托盘选择 **Open Settings**。
 该包及其内置运行时以对应发行说明为准。
@@ -43,7 +45,7 @@ Agent、Hook 与当前规则会继续运行。
 保存后，按住激活键并移动鼠标。光标移动始终直通；每个按住周期最多触发一次动作，松开后才能重新
 武装。规则失败、提前释放或超时会尽力回放被暂扣的激活键。
 
-## 触控板管理器（开发构建）
+## 触控板管理器
 
 1. 在主窗口左侧选择「触控板」，启用「触控板支持（实验性）」后，点「应用全部更改」。
 2. 正式读回成功后，打开「触控板管理器」。总览显示各功能状态。侧栏分别进入触控点击、演示激光笔和
@@ -55,7 +57,8 @@ Agent、Hook 与当前规则会继续运行。
 
 触控点击是默认关闭的实验功能。启用后，Agent 仅在 Windows 确认单指轻点已关闭时合成点击。
 实体编辑键后 100 毫秒内起手的短触会被取消，抬手时也不会补发。实体按压、拖动和滚动仍按 Windows 原有方式操作。
-启用触控点击后，仍可能出现意外点击或输入焦点改变。遇到异常时可按 `F12` 暂停 Agent，或在管理器中关闭触控点击并应用更改。
+启用触控点击后，仍可能出现意外点击或输入焦点改变。历史实机跨窗口打字出现过字符错投。
+遇到异常时可按 `F12` 暂停 Agent，或在管理器中关闭触控点击并应用更改。
 
 离线时界面标注上次已知状态。恢复连接后可核对正式配置，再应用保留的草稿。
 其他客户端修改正式配置时，可以重新加载、保留草稿或确认覆盖刚读到的版本。若正式配置再次变化，
@@ -86,14 +89,15 @@ Settings 会保留草稿并要求重新确认。
 
 1. 关闭 Settings，并从托盘正常退出旧 Agent。
 2. 将新 zip 完整解压到一个新目录；不要在程序运行时逐个覆盖 DLL／EXE。
-3. 默认保留 `%LOCALAPPDATA%\InputFlow`，其中包含配置、界面语言偏好、有限备份和本地日志。
+3. 保留并备份 `%LOCALAPPDATA%\InputFlow`，其中包含配置、界面语言偏好、有限备份和本地日志。
 4. 如果使用自启动，从新目录重新运行启用脚本。
-5. 启动新 Agent，打开 Settings，核对规则、禁用状态和方向参数；确认后再删除旧程序目录。
+5. 双击新目录的 `InputFlow.exe`，核对规则、启用状态、方向参数和既有触控板偏好。确认后再删除旧程序目录。
 
-Schema v4 包含鼠标方向。早于 v4 的旧 Agent／Settings 不支持这些规则；不要让旧版本打开后保存 v4
-配置。当前版本如果发现高于 v4 的配置，会以无规则旁路模式启动、显示不支持版本的错误，并拒绝保存，
-以免旧版覆盖未来格式；请退出并改用支持该 Schema 的版本。降级前先备份专属数据目录，并使用明确支持
-当前 Schema 的版本。
+当前 Agent 读取 Schema v1～v8。发布版 v0.9.0 的 v4 规则会迁移，未配置的触控点击默认关闭。
+已有触控板开关和参数随配置保留。v7 数字键盘迁移成经典布局。启动时在内存中迁移，应用时才保存 v8。
+未来 Schema 会以无规则的旁路模式启动并保护原文件，Settings 的应用操作会被拒绝。
+若要回退到 v0.9.0，先退出新版，再恢复升级前的 v4 配置备份并从旧目录启动。保留新版本配置备份，
+切回新版时可恢复。自启动启用时从对应目录更新快捷方式。
 
 ## 移除
 
@@ -108,7 +112,8 @@ Schema v4 包含鼠标方向。早于 v4 的旧 Agent／Settings 不支持这些
 
 - 配置与日志：`%LOCALAPPDATA%\InputFlow`。
 - 默认日志不记录逐键 identity；只有显式诊断参数 `--debug-input` 才记录详细输入。
-- 反馈问题时请提供 InputFlow 版本、Windows build、规则类型与参数、复现动作、目标程序是否提升，
+- 在「关于」打开[问题反馈页](https://github.com/for-nobody/input-flow/issues)。请提供 InputFlow
+  版本、Windows build、规则类型与参数、复现动作、目标程序是否提升，
   以及去除敏感信息后的相关日志。不要上传私人配置或完整输入轨迹。
 
 已知未完整验证项包括多屏／跨 DPI 热插拔、部分特殊键硬件、partial `SendInput`、睡眠／唤醒、
@@ -116,5 +121,5 @@ Schema v4 包含鼠标方向。早于 v4 的旧 Agent／Settings 不支持这些
 
 ## 许可证
 
-InputFlow 采用 MIT License。项目许可证见包内 `LICENSE.txt`；第三方组件清单和完整许可材料见
-`THIRD-PARTY-NOTICES.txt` 与 `Licenses` 目录。
+InputFlow 采用 MIT License。Copyright (c) 2026 for-nobody。在 Settings 的「关于」可查阅 ZIP
+根目录的 `LICENSE.txt` 和 `THIRD-PARTY-NOTICES.txt`。上游许可材料见 `Licenses` 目录。

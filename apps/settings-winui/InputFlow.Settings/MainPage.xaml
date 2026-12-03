@@ -291,14 +291,22 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <ScrollViewer x:Name="AboutPage" Grid.Row="3" Visibility="Collapsed">
+            <ScrollViewer x:Name="AboutPage" Grid.Row="3" HorizontalContentAlignment="Stretch"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
                 <StackPanel MaxWidth="700" HorizontalAlignment="Left" Spacing="14">
-                    <TextBlock x:Uid="AboutPageTitle" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock x:Name="AboutTitle" x:Uid="AboutPageTitle" FontSize="24"
+                               FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock x:Name="VersionText" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="AboutScopeText" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="AboutDistributionText" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="AboutLicenseText" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="AboutLimitationsText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Uid="AboutDescription" TextWrapping="Wrap" />
+                    <TextBlock x:Name="AboutCopyrightText" TextWrapping="Wrap" />
+                    <StackPanel Spacing="8">
+                        <Button x:Name="AboutLicenseButton" x:Uid="AboutLicenseButton" Click="AboutLegal_Click" />
+                        <Button x:Name="AboutNoticesButton" x:Uid="AboutNoticesButton" Click="AboutLegal_Click" />
+                        <HyperlinkButton x:Name="AboutProjectLink" x:Uid="AboutProjectLink"
+                                         NavigateUri="https://github.com/for-nobody/input-flow" />
+                        <HyperlinkButton x:Name="AboutIssuesLink" x:Uid="AboutIssuesLink"
+                                         NavigateUri="https://github.com/for-nobody/input-flow/issues" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

@@ -231,8 +231,8 @@ Agent 从托盘打开 Settings 时，以 Settings 所在目录作为启动工作
 完成同一工作树的完整门槛时才使用 `-SkipBuild`。输出位于 `target\distribution`，包含版本目录、zip
 和 `SHA256SUMS.txt`；输出根必须位于仓库内，已有输出默认拒绝覆盖。
 
-RC 必须从已经固定的干净提交运行，并增加 `-RequireClean`；脚本会在构建前后检查 Git 状态，同时核对
-Rust workspace、Agent handshake、Settings assembly、协议客户端和两个 Windows manifest 的版本面：
+正式候选从维护者确认的干净提交运行，使用 `-RequireClean` 执行完整构建。脚本核对 Git 状态、
+产品元数据、应用 manifest、二进制文件版本和版权。临时候选可用独立 `-OutputRoot` 构建。
 
 ```powershell
 .\scripts\package-release.ps1 -RequireClean -Force
@@ -252,7 +252,8 @@ single-file、AOT 和 ReadyToRun。Windows App SDK 2.5.1 会生成项目 PRI，�
 验证 PRI 两种语言、内嵌 XBF、文件资源与 x64 原生程序，并在 staging 目录执行启动器依赖检查和
 en-US／zh-CN 资源 smoke。
 
-根目录的 `InputFlow.exe` 由 Windows 构建脚本静态链接 CRT。Agent 与 `InputFlow.Settings.exe` 同目录，
+根目录的 `InputFlow.exe` 由 Windows 构建脚本静态链接 CRT。Agent 和启动器的 PE 版本资源由
+Windows SDK 的 `rc.exe` 生成。Agent 与 `InputFlow.Settings.exe` 同目录，
 登录自启动仍使用 Agent。目标机提供 .NET 10 Desktop Runtime x64、与 Windows App SDK 2.5.1 兼容的
 Windows App Runtime x64 和 Microsoft Visual C++ Redistributable x64（`VCRUNTIME140.dll`）。
 包内引导组件为 `nethost.dll` 以及 Windows App SDK 原生／托管 Bootstrap；打包器排除完整运行时和安装器。
@@ -261,8 +262,8 @@ Windows App Runtime x64 和 Microsoft Visual C++ Redistributable x64（`VCRUNTIM
 正式数据继续位于 `%LOCALAPPDATA%\InputFlow`，包内不含配置、日志或 PDB。Release Agent 会重映射
 Rust 诊断源路径，Release WinUI 项目关闭 CodeView/PDB 路径；打包器还会扫描包内文件并拒绝仓库或
 构建用户目录的绝对路径。Startup 脚本只管理当前用户的 Agent 快捷方式且默认关闭。项目
-`LICENSE.txt`、第三方清单、版本发布说明，以及锁定 Cargo、NuGet、.NET 输入随带的实际法律文件会
-一同打包。H 的分发证据记录在
+`LICENSE.txt`、第三方清单、版本发布说明，以及目标发布图中 Cargo、NuGet 和 .NET 组件的许可和
+第三方声明一同打包。H 的分发证据记录在
 [`../archive/first-release/FIRST_RELEASE_H_EXECUTION.md`](../archive/first-release/FIRST_RELEASE_H_EXECUTION.md)，RC 的固定提交、
 包大小、SHA-256 和 smoke 记录在
 [`../archive/first-release/FIRST_RELEASE_RC_EXECUTION.md`](../archive/first-release/FIRST_RELEASE_RC_EXECUTION.md)；本指南不固化某次运行结果。

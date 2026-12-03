@@ -8,6 +8,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RequireClean -and $SkipBuild) {
+    throw '-RequireClean requires the full build so the native binaries come from the checked commit.'
+}
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
     $OutputRoot = Join-Path $repoRoot 'target\distribution'
@@ -19,6 +22,8 @@ if (-not $resolvedOutputRoot.StartsWith($workspacePrefix, [StringComparison]::Or
 }
 
 $agentManifest = Join-Path $repoRoot 'apps\inputflow-agent\Cargo.toml'
+$agentAppManifest = Join-Path $repoRoot 'apps\inputflow-agent\inputflow-agent.manifest'
+$launcherAppManifest = Join-Path $repoRoot 'apps\inputflow-launcher\InputFlow.manifest'
 $settingsProject = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Settings\InputFlow.Settings.csproj'
 $settingsAppManifest = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Settings\app.manifest'
 $settingsPackageManifest = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Settings\Package.appxmanifest'
@@ -30,6 +35,8 @@ $chineseUserGuide = Join-Path $repoRoot 'docs\guides\USER_GUIDE.md'
 
 foreach ($requiredInput in @(
     $agentManifest,
+    $agentAppManifest,
+    $launcherAppManifest,
     $settingsProject,
     $settingsAppManifest,
     $settingsPackageManifest,
@@ -70,6 +77,11 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') {
     throw "Release version must be a three-component SemVer without a prefix: $version"
 }
 $numericVersion = "$version.0"
+$copyright = 'Copyright (c) 2026 for-nobody'
+$licenseLines = [System.IO.File]::ReadAllLines($projectLicense)
+if ($licenseLines[0] -ne 'MIT License' -or $copyright -notin $licenseLines) {
+    throw 'The project license and copyright must match the distribution metadata.'
+}
 $releaseNotes = Join-Path $repoRoot "docs\releases\V$version.md"
 if (-not (Test-Path -LiteralPath $releaseNotes -PathType Leaf)) {
     throw "Versioned release notes are missing: $releaseNotes"
@@ -79,16 +91,18 @@ $protocolVersionMatch = Select-String -LiteralPath $protocolConstants -Pattern '
 if ($null -eq $protocolVersionMatch -or $protocolVersionMatch.Matches[0].Groups[1].Value -ne $version) {
     throw 'InputFlow.Protocol product version does not match the Agent and Settings version.'
 }
-$appManifestVersionMatch = Select-String -LiteralPath $settingsAppManifest -Pattern 'assemblyIdentity\s+version="([^"]+)"' | Select-Object -First 1
-if ($null -eq $appManifestVersionMatch -or $appManifestVersionMatch.Matches[0].Groups[1].Value -ne $numericVersion) {
-    throw "Settings app.manifest version must be $numericVersion."
+foreach ($appManifest in @($agentAppManifest, $launcherAppManifest, $settingsAppManifest)) {
+    [xml]$manifestXml = Get-Content -LiteralPath $appManifest -Raw
+    if ($manifestXml.assembly.assemblyIdentity.version -ne $numericVersion) {
+        throw "Application manifest version must be ${numericVersion}: $appManifest."
+    }
 }
 $packageManifestVersionMatch = Select-String -LiteralPath $settingsPackageManifest -Pattern '^\s+Version="([^"]+)"\s*/>' | Select-Object -First 1
 if ($null -eq $packageManifestVersionMatch -or $packageManifestVersionMatch.Matches[0].Groups[1].Value -ne $numericVersion) {
     throw "Settings Package.appxmanifest version must be $numericVersion."
 }
 
-$cargoMetadataJson = (& cargo metadata --format-version 1 --locked) | Out-String
+$cargoMetadataJson = (& cargo metadata --format-version 1 --locked --filter-platform x86_64-pc-windows-msvc) | Out-String
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read locked Cargo metadata.' }
 $cargoMetadata = $cargoMetadataJson | ConvertFrom-Json
 $workspacePackages = @($cargoMetadata.packages | Where-Object { $cargoMetadata.workspace_members -contains $_.id })
@@ -179,6 +193,15 @@ function Copy-LegalFiles([string]$SourceDirectory, [string]$DestinationDirectory
     return $true
 }
 
+function Get-PublishedDependencies([string]$Path) {
+    $deps = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    $target = $deps.targets.PSObject.Properties[$deps.runtimeTarget.name]
+    if ($null -eq $target -or $target.Name -notlike '*/win-x64') {
+        throw 'The published Settings dependency manifest has no active win-x64 target.'
+    }
+    return $target.Value.PSObject.Properties
+}
+
 function Find-EmbeddedPrivatePaths([string]$Root, [string[]]$PrivateRoots) {
     $needles = @($PrivateRoots |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
@@ -244,7 +267,7 @@ try {
     Get-ChildItem -LiteralPath $stagingPackage -Filter '*.pdb' -File -Recurse |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
     $startupFiles = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse |
-        ForEach-Object { $_.FullName.Substring($stagingPackage.Length + 1).Replace('\', '/') })
+        ForEach-Object { $_.FullName.Substring($stagingPackage.Length + 1).Replace('\', '/') } | Sort-Object)
 
     foreach ($name in @(
         'Manage-InputFlow-Autostart.ps1',
@@ -255,16 +278,29 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoRoot "scripts\distribution\$name") -Destination $stagingPackage
     }
     $utf8 = [System.Text.UTF8Encoding]::new($false)
-    [System.IO.File]::WriteAllText((Join-Path $stagingPackage 'README.md'),
-        ([System.IO.File]::ReadAllText($englishUserGuide).Replace('(USER_GUIDE.md)', '(README.zh-CN.md)')), $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $stagingPackage 'README.zh-CN.md'),
-        ([System.IO.File]::ReadAllText($chineseUserGuide).Replace('(USER_GUIDE.en-US.md)', '(README.md)')), $utf8)
-    Copy-Item -LiteralPath $releaseNotes -Destination (Join-Path $stagingPackage 'RELEASE_NOTES.md')
+    $documents = [ordered]@{
+        'README.md' = $englishUserGuide
+        'README.zh-CN.md' = $chineseUserGuide
+        'RELEASE_NOTES.md' = $releaseNotes
+    }
+    foreach ($document in $documents.GetEnumerator()) {
+        $content = [System.IO.File]::ReadAllText($document.Value)
+        $content = [regex]::Replace($content, '\((?:\.\./guides/)?USER_GUIDE\.md\)', '(README.zh-CN.md)')
+        $content = [regex]::Replace($content, '\((?:\.\./guides/)?USER_GUIDE\.en-US\.md\)', '(README.md)')
+        [System.IO.File]::WriteAllText((Join-Path $stagingPackage $document.Key), $content, $utf8)
+    }
     Copy-Item -LiteralPath $projectLicense -Destination (Join-Path $stagingPackage 'LICENSE.txt')
     Copy-Item -LiteralPath $thirdPartyNotices -Destination (Join-Path $stagingPackage 'THIRD-PARTY-NOTICES.txt')
 
     $licensesRoot = Join-Path $stagingPackage 'Licenses'
-    foreach ($package in @($cargoMetadata.packages | Where-Object { $null -ne $_.source })) {
+    $rustReleaseTree = & cargo tree --locked --target x86_64-pc-windows-msvc -e normal,build --prefix none -p inputflow-agent -p inputflow-launcher
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to read the targeted native release dependency graph.' }
+    $rustReleaseIds = @($rustReleaseTree | ForEach-Object {
+        if ($_ -match '^(\S+) v(\S+)') { "$($Matches[1])/$($Matches[2])" }
+    })
+    foreach ($package in @($cargoMetadata.packages | Where-Object {
+        $null -ne $_.source -and "$($_.name)/$($_.version)" -in $rustReleaseIds
+    })) {
         $packageSource = Split-Path -Parent $package.manifest_path
         $packageDirectoryName = ("$($package.name)-$($package.version)" -replace '[^A-Za-z0-9._-]', '_')
         $packageLicenseDirectory = Join-Path (Join-Path $licensesRoot 'Rust') $packageDirectoryName
@@ -275,7 +311,10 @@ try {
 
     $dotnetCommand = Get-Command dotnet -ErrorAction Stop
     $dotnetRoot = Split-Path -Parent $dotnetCommand.Source
-    if (-not (Copy-LegalFiles $dotnetRoot (Join-Path $licensesRoot 'DotNet'))) {
+    $netHostVersion = (Get-Item -LiteralPath (Join-Path $stagingPackage 'nethost.dll')).VersionInfo
+    $netHostVersionMatch = [regex]::Match($netHostVersion.ProductVersion, '^\d+\.\d+\.\d+')
+    if (-not $netHostVersionMatch.Success) { throw 'Cannot identify the published .NET host version.' }
+    if (-not (Copy-LegalFiles $dotnetRoot (Join-Path $licensesRoot "DotNet/Host-$($netHostVersionMatch.Value)"))) {
         throw "The .NET installation has no redistributable legal files: $dotnetRoot"
     }
 
@@ -285,6 +324,10 @@ try {
     }
     $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
     $packageFolders = @($assets.packageFolders.PSObject.Properties.Name)
+    $publishedDependencies = @(Get-PublishedDependencies (Join-Path $stagingPackage 'InputFlow.Settings.deps.json'))
+    $publishedNuGetIds = @($publishedDependencies | Where-Object {
+        $_.Value.runtime -or $_.Value.native -or $_.Value.runtimeTargets
+    } | Select-Object -ExpandProperty Name)
     $windowsAppSdkRuntimeSource = $null
     $buildToolsSource = $null
     foreach ($library in $assets.libraries.PSObject.Properties) {
@@ -296,8 +339,14 @@ try {
         if (-not $packageSource) { throw "Restored NuGet package directory is missing: $($library.Name)" }
         $packageDirectoryName = ($library.Name -replace '/', '-' -replace '[^A-Za-z0-9._-]', '_')
         $packageLicenseDirectory = Join-Path (Join-Path $licensesRoot 'NuGet') $packageDirectoryName
-        $copied = Copy-LegalFiles $packageSource $packageLicenseDirectory
-        if ($library.Name -eq "Microsoft.WindowsAppSDK.Runtime/$windowsAppSdkVersion" -and $copied) {
+        # Keep the SDK umbrella terms and notices alongside those of the packages
+        # that contribute binary files. The Runtime package supplies bootstrap metadata.
+        if (($library.Name -in $publishedNuGetIds -or $library.Name -like 'Microsoft.WindowsAppSDK.Base/*' -or
+            $library.Name -eq "Microsoft.WindowsAppSDK.Runtime/$windowsAppSdkVersion") -and
+            -not (Copy-LegalFiles $packageSource $packageLicenseDirectory)) {
+            throw "No upstream legal files were found for $($library.Name)."
+        }
+        if ($library.Name -eq "Microsoft.WindowsAppSDK.Runtime/$windowsAppSdkVersion") {
             $windowsAppSdkRuntimeSource = $packageSource
         }
         if ($library.Name -eq "Microsoft.Windows.SDK.BuildTools/$buildToolsVersion") {
@@ -306,6 +355,35 @@ try {
     }
     if (-not $windowsAppSdkRuntimeSource -or -not $buildToolsSource) {
         throw 'The pinned Windows App SDK Runtime legal files or Windows SDK BuildTools were not found.'
+    }
+    $sdkProjection = @($publishedDependencies | Where-Object Name -like 'runtimepack.Microsoft.Windows.SDK.NET.Ref/*')
+    if ($sdkProjection.Count -ne 1) { throw 'The published Windows SDK projection pack could not be identified.' }
+    $sdkProjectionVersion = ($sdkProjection[0].Name -split '/')[1]
+    $sdkProjectionSource = $packageFolders |
+        ForEach-Object { Join-Path $_ "microsoft.windows.sdk.net.ref/$sdkProjectionVersion" } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
+        Select-Object -First 1
+    if (-not $sdkProjectionSource) { throw 'The restored Windows SDK projection pack was not found.' }
+    $sdkProjectionLegal = Join-Path $licensesRoot "NuGet/Microsoft.Windows.SDK.NET.Ref-$sdkProjectionVersion"
+    New-Item -ItemType Directory -Path $sdkProjectionLegal -Force | Out-Null
+    [xml]$projectionMetadata = Get-Content -LiteralPath (Join-Path $sdkProjectionSource 'microsoft.windows.sdk.net.ref.nuspec') -Raw
+    $projectionLicenseUrl = $projectionMetadata.package.metadata.licenseUrl
+    if (-not $projectionLicenseUrl) { throw 'The Windows SDK projection package has no upstream license URL.' }
+    [System.IO.File]::WriteAllLines((Join-Path $sdkProjectionLegal 'SOURCE.txt'), @(
+        "Microsoft.Windows.SDK.NET.Ref $sdkProjectionVersion",
+        "https://www.nuget.org/packages/Microsoft.Windows.SDK.NET.Ref/$sdkProjectionVersion",
+        "Package license: $projectionLicenseUrl",
+        'C#/WinRT runtime source and MIT license: https://github.com/microsoft/CsWinRT/blob/master/LICENSE'
+    ), $utf8)
+    # The targeting pack links the SDK terms instead of shipping a copy.
+    # Preserve the locally installed, matching Windows SDK terms when available.
+    $sdkVersion = $targetFramework -replace '^.*-windows', ''
+    $sdkLegal = Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/Licenses/$sdkVersion"
+    foreach ($file in @('sdk_license.rtf', 'sdk_third_party_notices.rtf')) {
+        $source = Join-Path $sdkLegal $file
+        if (Test-Path -LiteralPath $source -PathType Leaf) {
+            Copy-Item -LiteralPath $source -Destination $sdkProjectionLegal
+        }
     }
     $versionHeader = Get-Content -LiteralPath (Join-Path $windowsAppSdkRuntimeSource 'include\WindowsAppSDK-VersionInfo.h') -Raw
     $releaseMajorMinor = [regex]::Match($versionHeader, '(?m)^#define WINDOWSAPPSDK_RELEASE_MAJORMINOR\s+0x([0-9A-Fa-f]+)')
@@ -320,6 +398,8 @@ try {
         'inputflow-agent.exe',
         'InputFlow.Settings.exe',
         'InputFlow.Settings.dll',
+        'InputFlow.Protocol.dll',
+        'InputFlow.Settings.Core.dll',
         'InputFlow.Settings.deps.json',
         'InputFlow.Settings.pri',
         'InputFlow.Settings.runtimeconfig.json',
@@ -329,10 +409,19 @@ try {
         'RELEASE_NOTES.md',
         'LICENSE.txt',
         'THIRD-PARTY-NOTICES.txt',
+        'Manage-InputFlow-Autostart.ps1',
+        'Enable-InputFlow-Autostart.cmd',
+        'Disable-InputFlow-Autostart.cmd',
+        'Get-InputFlow-Autostart-Status.cmd',
         'nethost.dll',
         'Microsoft.WindowsAppRuntime.Bootstrap.dll',
         'Microsoft.WindowsAppRuntime.Bootstrap.Net.dll'
     )
+    foreach ($dependency in $publishedDependencies) {
+        foreach ($asset in @($dependency.Value.runtime.PSObject.Properties) + @($dependency.Value.native.PSObject.Properties)) {
+            if ($null -ne $asset) { $required += [System.IO.Path]::GetFileName($asset.Name) }
+        }
+    }
     foreach ($name in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $stagingPackage $name) -PathType Leaf)) {
             throw "Required package file is missing: $name"
@@ -377,14 +466,18 @@ try {
         ($languageQualifiers.InnerText -split ',') -notcontains 'zh-CN') {
         throw 'The Settings PRI must contain both en-US and zh-CN resources.'
     }
-    $settingsFileVersion = (Get-Item -LiteralPath (Join-Path $stagingPackage 'InputFlow.Settings.exe')).VersionInfo.FileVersion
-    if ($settingsFileVersion -ne $numericVersion) {
-        throw "Published Settings file version must be $numericVersion, found $settingsFileVersion."
+    foreach ($binary in @('InputFlow.exe', 'inputflow-agent.exe', 'InputFlow.Settings.exe', 'InputFlow.Settings.dll')) {
+        $binaryVersion = (Get-Item -LiteralPath (Join-Path $stagingPackage $binary)).VersionInfo
+        if ($binaryVersion.FileVersion -ne $numericVersion -or
+            ($binaryVersion.ProductVersion -split '\+', 2)[0] -ne $version -or
+            $binaryVersion.LegalCopyright -ne $copyright) {
+            throw "Published version or copyright does not match the product metadata: $binary."
+        }
     }
     $forbidden = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse | Where-Object {
         $_.Extension -in @('.pdb', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle') -or
         $_.Name -in @(
-            'config.json', 'agent.log', 'dotnet.exe', 'hostfxr.dll', 'hostpolicy.dll',
+            'config.json', 'ui-preferences.json', 'agent.log', 'dotnet.exe', 'hostfxr.dll', 'hostpolicy.dll',
             'coreclr.dll', 'clrjit.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll',
             'Microsoft.WindowsAppRuntime.dll', 'Microsoft.UI.Xaml.dll', 'Microsoft.UI.Xaml.Controls.dll',
             'MRM.dll', 'resources.pri', 'onnxruntime.dll', 'DirectML.dll'
@@ -400,8 +493,8 @@ try {
     }
 
     $dirty = -not [string]::IsNullOrWhiteSpace((& git -C $repoRoot status --porcelain | Out-String))
-    if ($RequireClean -and $dirty) {
-        throw 'Tracked release inputs changed while the RC package was being built.'
+    if ($RequireClean -and ($dirty -or (& git -C $repoRoot rev-parse HEAD).Trim() -ne $commit)) {
+        throw 'The clean source snapshot changed while the RC package was being built.'
     }
     $fileCountBeforeManifest = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse).Count
     $manifest = [ordered]@{
@@ -412,8 +505,10 @@ try {
         worktree_dirty = $dirty
         created_at = [DateTimeOffset]::Now.ToString('o')
         release_tag = "v$version"
-        release_channel = 'pre-release'
+        release_channel = 'release'
         project_license = 'MIT'
+        project_license_file = 'LICENSE.txt'
+        project_copyright = $copyright
         legal_notices = 'THIRD-PARTY-NOTICES.txt and Licenses/'
         deployment = 'unpackaged-portable-directory'
         entry_point = 'InputFlow.exe'

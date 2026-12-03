@@ -125,10 +125,13 @@
   <data name="RecoveryBoundaryInfo.Title" xml:space="preserve"><value>配置恢复边界</value></data>
   <data name="RecoveryBoundaryInfo.Message" xml:space="preserve"><value>当前协议没有配置恢复 API。若显示 recovery_required，请重启 Agent 并重新读取正式配置；此页面不会假装恢复成功。</value></data>
   <data name="AboutPageTitle.Text" xml:space="preserve"><value>关于 InputFlow</value></data>
-  <data name="AboutScopeText.Text" xml:space="preserve"><value>支持范围：key_chord、key_mouse_button、hold、hold_mouse_button、mouse_direction 触发器，以及 key_chord 动作。录制一次只观察一个键或鼠标按钮。</value></data>
-  <data name="AboutDistributionText.Text" xml:space="preserve"><value>v0.9.0 x64 便携包采用 unpackaged + 双 self-contained，随包携带 .NET 与 Windows App SDK；系统仍需 Microsoft Visual C++ Redistributable 2015–2022 x64。关闭此窗口不会停止 Rust Agent、Hook 或托盘。</value></data>
-  <data name="AboutLicenseText.Text" xml:space="preserve"><value>项目采用 MIT 许可证；项目许可证和第三方许可文件随发布包提供。登录自启动默认关闭，可由包内 enable、status 和 disable 脚本管理。</value></data>
-  <data name="AboutLimitationsText.Text" xml:space="preserve"><value>尚不支持：Fn、任意三键、按应用生效、打开程序/文件夹/网页，以及设置页内的登录启动和系统辅助功能开关。</value></data>
+  <data name="AboutDescription.Text" xml:space="preserve"><value>在 Windows 上自定义键鼠规则并使用触控板功能。</value></data>
+  <data name="AboutLicenseButton.Content" xml:space="preserve"><value>MIT 许可证</value></data>
+  <data name="AboutNoticesButton.Content" xml:space="preserve"><value>第三方声明</value></data>
+  <data name="AboutProjectLink.Content" xml:space="preserve"><value>项目主页</value></data>
+  <data name="AboutIssuesLink.Content" xml:space="preserve"><value>反馈问题</value></data>
+  <data name="About_LegalUnavailable" xml:space="preserve"><value>无法读取程序目录中的 {0}。</value></data>
+  <data name="About_Close" xml:space="preserve"><value>关闭</value></data>
 
   <data name="LogicalKeyCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>逻辑键</value></data>
   <data name="LogicalKeyCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>选择稳定的 logical 键身份。</value></data>
@@ -180,7 +183,7 @@
   <data name="Status_WithLastErrorFormat" xml:space="preserve"><value>{0}　最近错误：{1}</value></data>
   <data name="PauseButton_ResumeAutomationName" xml:space="preserve"><value>恢复 Agent</value></data>
   <data name="PauseButton_PauseAutomationName" xml:space="preserve"><value>暂停 Agent</value></data>
-  <data name="About_VersionFormat" xml:space="preserve"><value>Settings v{0}　Agent v{1}　进程架构 {2}　配置 Schema v{3}</value></data>
+  <data name="About_VersionFormat" xml:space="preserve"><value>版本 {0} · {1}</value></data>
   <data name="Reconnect_FailedTitle" xml:space="preserve"><value>重连失败</value></data>
   <data name="ReloadDialog_Title" xml:space="preserve"><value>放弃未保存草稿？</value></data>
   <data name="ReloadDialog_Message" xml:space="preserve"><value>重新加载会丢弃当前设置程序中的未保存更改，不会修改 Agent。</value></data>
