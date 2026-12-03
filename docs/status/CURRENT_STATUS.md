@@ -10,8 +10,9 @@
 
 **v1.0.0 便携候选已冻结，联合验收尚未结项。** 干净提交 `d4e74c2` 所构建的正式 ZIP 已通过解压审计、
 本机程序化启动与故障回归、双语「关于」及真实 IPC 升级。实体测试通过 Num Lock 两态的四则运算及 Excel Enter，
-以及面板离板／持触两轮锁屏恢复。早期普通 F5 组合交付异常、激光笔临时鼠标返回异常及 C02 跨窗错投待进一步验证。
-实际睡眠由维护者暂缓，其余完整矩阵及环境缺口见[本轮执行记录](../records/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
+以及面板离板／持触两轮锁屏和一次面板离板短时 S0 睡眠恢复。激光笔完整按放 Alt+4 的四次往返均通过，
+持续按住左 Alt 时第二次 `4` 送达前台，保留 `FAIL`。同窗短样本未跑焦，C02 跨窗错投仍为 `FAIL`。
+干净 Windows 为 `NOT TESTED`。早期普通 F5 组合交付异常和其余缺口见[本轮执行记录](../records/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
 
 **Touch Click 防误触阶段经维护者接受后正式结项。** 发行选型保留第四版合成短触左击和长触右击，默认关闭。
 第四版在置信度和边缘保护之外，取消打字后 100 ms 内起手的合成短触。维护者接受快速主动轻点可能被取消及仍可能错投的风险，
@@ -54,8 +55,8 @@ G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁�
 离板和保持接触锁屏两轮都在解锁后第一次双击 `F9` 进入面板，旧接触零输出，新轻触单次交付。
 [按时间排列的 Stage 6 证据](../archive/touchpad/README.md#stage-6-收口)
 
-正式 v1.0.0 候选已覆盖 O1 的 Num Lock 两态四则运算及表格 Enter。完整指定数字串、S2 的实际睡眠和物理断连
-仍待实机。历史条目见 [Stage 6 最终验收矩阵](../archive/touchpad/records/TOUCHPAD_STAGE_6_VIRTUAL_PANEL.md#验收矩阵进度)。
+正式 v1.0.0 候选已覆盖 O1 的 Num Lock 两态四则运算及表格 Enter，以及 S2 面板离板短时 S0 睡眠恢复。
+完整指定数字串、其它睡眠分支和物理断连仍待实机。历史条目见 [Stage 6 最终验收矩阵](../archive/touchpad/records/TOUCHPAD_STAGE_6_VIRTUAL_PANEL.md#验收矩阵进度)。
 
 ## 延期与验证边界
 
@@ -68,4 +69,4 @@ G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁�
 
 接续 [v1.0.0 便携发行与联合回归任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)，用同一 ZIP 补齐分发环境、
 稳定规则异常和触控板核心安全试次。C02 跨窗口错投仍为 `FAIL`。按任务卡第 10 节提交维护者审阅。
-全部回归结束后按维护者要求推送 GitHub，Release 另行安排。
+维护者确认本轮复验结束后推送 GitHub 的 `main`，Release 延后。
