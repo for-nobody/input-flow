@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use inputflow_config::{SaveReport, validate_config};
 use inputflow_protocol::{
-    ApplyResult, BeginCaptureParams, BeginCaptureResult, CAPTURE_TIMEOUT_MAX_MS,
+    ApplyConfigParams, ApplyResult, BeginCaptureParams, BeginCaptureResult, CAPTURE_TIMEOUT_MAX_MS,
     CAPTURE_TIMEOUT_MIN_MS, CLIENT_RESPONSE_TIMEOUT_MS, CancelCaptureParams, CancelCaptureResult,
     CaptureOutcomeDto, CapturedInputDto, ConfigParams, ConfigResult, EVENT_QUEUE_CAPACITY,
     EmptyParams, ErrorBody, EventHub, EventPayload, HandlerReply, HandshakeParams, HandshakeResult,
@@ -18,7 +18,12 @@ use inputflow_runtime::{
     ApplyOutcome, ApplyReconciliation, ApplyReport, CaptureOutcome, CapturedInput, PauseReport,
     Percentiles, ReplaceReport, Runtime, RuntimePhase, RuntimeStatus, current_schema_version,
 };
-use inputflow_windows::platform::pipe::default_pipe_name;
+use inputflow_windows::platform::{
+    pipe::default_pipe_name,
+    shell,
+    tray_state::{Health, TrayState},
+    windows,
+};
 
 use super::AgentLog;
 
@@ -39,23 +44,51 @@ impl AgentIpc {
             runtime: Arc::clone(&runtime),
             events: Arc::clone(&events),
             capture_owner: Arc::new(Mutex::new(None)),
-            log,
+            log: Arc::clone(&log),
         });
         let server = ProtocolServer::start(pipe_name.clone(), handler)?;
+        let server_active = server.activity();
 
         let watcher_stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&watcher_stop);
         let watcher = thread::spawn(move || {
-            let mut revision = runtime.status().state_revision;
+            let mut revision = windows::state_revision();
+            let mut previous = runtime.tray_state();
+            shell::publish_tray_state(previous);
             while !thread_stop.load(Ordering::Acquire) {
                 thread::sleep(STATUS_WATCH_INTERVAL);
-                let status = runtime.status();
-                if status.state_revision != revision {
-                    revision = status.state_revision;
+                let mut current = runtime.tray_state();
+                if !server_active.load(Ordering::Acquire) && current.health != Health::HookStopped {
+                    current.health = Health::IpcUnavailable;
+                }
+                let current_revision = windows::state_revision();
+                let dropped = shell::take_dropped_events();
+                let shell_errors = shell::take_shell_errors();
+                if dropped != 0 || shell_errors != 0 {
+                    log.write(
+                        "WARN",
+                        &format!("tray_delivery: dropped={dropped} failures={shell_errors}"),
+                    );
+                }
+                if current != previous {
+                    if current.health != previous.health {
+                        log.write(
+                            "INFO",
+                            &format!("presentation_health: {}", current.health.as_str()),
+                        );
+                    }
+                    if current.config_revision != previous.config_revision {
+                        publish_config_change(&events, "applied", runtime.rule_count(), false);
+                    }
+                    shell::publish_tray_state(current);
+                }
+                if current_revision != revision || current != previous {
+                    revision = current_revision;
+                    previous = current;
                     events.publish(EventPayload::StatusChanged {
-                        state_revision: status.state_revision,
-                        suspended: status.suspended,
-                        capture_active: status.capture_active,
+                        state_revision: revision,
+                        suspended: current.paused,
+                        capture_active: windows::is_capture_active(),
                     });
                 }
             }
@@ -73,19 +106,31 @@ impl AgentIpc {
     }
 
     pub fn shutdown(&mut self) -> Result<(), String> {
-        let server_result = if let Some(mut server) = self.server.take() {
-            server.shutdown()
-        } else {
-            Ok(())
-        };
         self.watcher_stop.store(true, Ordering::Release);
-        if let Some(watcher) = self.watcher.take() {
+        let watcher_result = self.watcher.take().map_or(Ok(()), |watcher| {
             watcher
                 .join()
-                .map_err(|_| "IPC status watcher thread panicked".to_string())?;
-        }
-        server_result
+                .map_err(|_| "IPC status watcher thread panicked".to_string())
+        });
+        let server_result = self
+            .server
+            .take()
+            .map_or(Ok(()), |mut server| server.shutdown());
+        watcher_result.and(server_result)
     }
+}
+
+fn publish_config_change(
+    events: &EventHub,
+    outcome: &str,
+    rule_count: usize,
+    recovery_required: bool,
+) {
+    events.publish(EventPayload::ConfigApplied {
+        outcome: outcome.to_owned(),
+        rule_count,
+        recovery_required,
+    });
 }
 
 impl Drop for AgentIpc {
@@ -166,8 +211,10 @@ impl ProtocolHandler for AgentProtocolHandler {
             }
             "get_config" => {
                 parse_params::<EmptyParams>(params)?;
+                let (config, revision) = self.runtime.config_snapshot();
                 to_value(ConfigResult {
-                    config: self.runtime.current_config(),
+                    config,
+                    config_revision: Some(revision),
                 })?
             }
             "validate_config" => {
@@ -187,14 +234,19 @@ impl ProtocolHandler for AgentProtocolHandler {
                 to_value(result)?
             }
             "apply_config" => {
-                let params = parse_params::<ConfigParams>(params)?;
-                let report = self.runtime.apply_config(params.config);
+                let params = parse_params::<ApplyConfigParams>(params)?;
+                let report = self
+                    .runtime
+                    .apply_config_if_current(params.config, params.expected_config_revision);
                 let result = apply_dto(&report);
-                self.events.publish(EventPayload::ConfigApplied {
-                    outcome: result.outcome.clone(),
-                    rule_count: result.rule_count,
-                    recovery_required: result.recovery_required,
-                });
+                if report.outcome != ApplyOutcome::Applied {
+                    publish_config_change(
+                        &self.events,
+                        &result.outcome,
+                        result.rule_count,
+                        result.recovery_required,
+                    );
+                }
                 to_value(result)?
             }
             "pause" => {
@@ -411,6 +463,7 @@ fn status_dto(status: &RuntimeStatus) -> StatusResult {
         apply_reconciliation: apply_reconciliation.to_string(),
         reconciliation_request_id,
         last_error: status.last_error.clone(),
+        tray: Some(tray_dto(status.tray)),
         numpad: Some(inputflow_protocol::NumpadStatusResult {
             configured: status.numpad.configured,
             phase: status.numpad.phase.to_owned(),
@@ -470,6 +523,16 @@ fn status_dto(status: &RuntimeStatus) -> StatusResult {
     }
 }
 
+fn tray_dto(state: TrayState) -> inputflow_protocol::TrayStatusResult {
+    inputflow_protocol::TrayStatusResult {
+        config_revision: state.config_revision,
+        rules_enabled: state.rules_enabled,
+        touchpad_enabled: state.touchpad_enabled,
+        paused: state.paused,
+        health: state.health.as_str().to_owned(),
+    }
+}
+
 fn stats_dto(status: &RuntimeStatus) -> StatsResult {
     StatsResult {
         observed_events: status.observed_events,
@@ -524,6 +587,7 @@ fn apply_dto(report: &ApplyReport) -> ApplyResult {
     ApplyResult {
         outcome: match report.outcome {
             ApplyOutcome::Applied => "applied",
+            ApplyOutcome::ConfigChanged => "config_changed",
             ApplyOutcome::ValidationFailed => "validation_failed",
             ApplyOutcome::PersistenceFailed => "persistence_failed",
             ApplyOutcome::RuntimeCancelled => "runtime_cancelled",
@@ -580,6 +644,7 @@ mod tests {
     fn status_and_apply_enums_have_stable_wire_names() {
         let status = RuntimeStatus {
             phase: RuntimePhase::Ready,
+            tray: TrayState::default(),
             hook_thread_id: 1,
             suspended: false,
             capture_active: false,

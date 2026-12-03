@@ -19,6 +19,8 @@ for Rust and the C# settings DTOs.
   window, and off-axis tolerance. Rust and C# round-trip the same shape.
 - `fixtures/config/v8-panel-diagonal.json` exercises the experimental panel write contract,
   with stable IDs and a diagonal between two keyboard actions.
+- Schema v9 adds the required `input_rules_enabled` flag. Migration defaults it to
+  true. The master switch leaves per-rule enablement and touchpad mode bindings intact.
 - `fixtures/config/panel-geometry.json` is shared by the Rust and C# geometry tests and
   covers a concave outline, shared gaps and unassigned background.
 - `fixtures/config/v2-phase-b-manual-acceptance.json` is a deliberately narrow live-input

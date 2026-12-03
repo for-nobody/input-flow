@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Text.Json;
 using InputFlow.Protocol;
 
@@ -15,7 +17,8 @@ public interface IAgentGateway
 
     Task<JsonElement> ApplyConfigAsync(
         ConfigDocument config,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        ulong? expectedRevision = null);
 
     Task ReconnectAsync(CancellationToken cancellationToken = default);
 }
@@ -35,6 +38,8 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
     private Task? _eventTask;
     private long _generation;
     private bool _disposed;
+    private Process? _observedAgent;
+    private bool _agentShuttingDown;
 
     public event EventHandler? AuthorityChanged;
 
@@ -53,6 +58,7 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
     public ConfigDocument? LatestConfig { get; private set; }
 
     public HandshakeInfo? Handshake { get; private set; }
+    public bool AgentExitedAbnormally { get; private set; }
 
     public ulong? ActiveCaptureSession => _capture.ActiveSession;
 
@@ -75,20 +81,25 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
                 control = await InputFlowClient.ConnectAsync(cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
                 RequireCompatibleHandshake(control.Handshake);
-                JsonElement statusJson = await control.GetStatusAsync(cancellationToken).ConfigureAwait(false);
-                JsonElement configJson = await control.GetConfigAsync(cancellationToken).ConfigureAwait(false);
-
                 eventClient = await InputFlowClient.ConnectAsync(cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
                 RequireCompatibleHandshake(eventClient.Handshake);
+                if (control.ServerProcessId is uint server && eventClient.ServerProcessId is uint eventServer &&
+                    server != eventServer)
+                {
+                    throw new InvalidOperationException("The Agent changed during connection.");
+                }
                 subscription = await eventClient.SubscribeEventsAsync(cancellationToken).ConfigureAwait(false);
+                JsonElement statusJson = await control.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+                JsonElement configJson = await control.GetConfigAsync(cancellationToken).ConfigureAwait(false);
 
+                LatestStatus = AgentStatus.Parse(statusJson);
+                LatestConfig = ConfigCodec.ParseSnapshot(configJson);
                 _controlClient = control;
                 _eventClient = eventClient;
                 _subscription = subscription;
                 Handshake = control.Handshake;
-                LatestStatus = AgentStatus.Parse(statusJson);
-                LatestConfig = ConfigCodec.Parse(configJson.GetProperty("config"));
+                ObserveAgent(control.ServerProcessId);
                 _eventSequence.Reset();
                 SetConnection(AgentConnectionKind.Online, "已连接 Agent", true, true);
                 AuthorityChanged?.Invoke(this, EventArgs.Empty);
@@ -123,26 +134,24 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
     public Task ReconnectAsync(CancellationToken cancellationToken = default) =>
         ConnectAsync(cancellationToken);
 
-    public async Task<AgentStatus> GetStatusAsync(CancellationToken cancellationToken = default)
-    {
-        JsonElement result = await SendControlAsync(
-            client => client.GetStatusAsync(cancellationToken)).ConfigureAwait(false);
-        LatestStatus = AgentStatus.Parse(result);
-        AuthorityChanged?.Invoke(this, EventArgs.Empty);
-        return LatestStatus;
-    }
+    public Task<AgentStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
+        SendControlAsync(client => client.GetStatusAsync(cancellationToken), result =>
+        {
+            LatestStatus = AgentStatus.Parse(result);
+            AuthorityChanged?.Invoke(this, EventArgs.Empty);
+            return LatestStatus;
+        });
 
     public async Task IdentifyDisplaysAsync(CancellationToken cancellationToken = default) =>
         await SendControlAsync(client => client.IdentifyDisplaysAsync(cancellationToken)).ConfigureAwait(false);
 
-    public async Task<ConfigDocument> GetConfigAsync(CancellationToken cancellationToken = default)
-    {
-        JsonElement result = await SendControlAsync(
-            client => client.GetConfigAsync(cancellationToken)).ConfigureAwait(false);
-        LatestConfig = ConfigCodec.Parse(result.GetProperty("config"));
-        AuthorityChanged?.Invoke(this, EventArgs.Empty);
-        return LatestConfig.DeepCopy();
-    }
+    public Task<ConfigDocument> GetConfigAsync(CancellationToken cancellationToken = default) =>
+        SendControlAsync(client => client.GetConfigAsync(cancellationToken), result =>
+        {
+            LatestConfig = ConfigCodec.ParseSnapshot(result);
+            AuthorityChanged?.Invoke(this, EventArgs.Empty);
+            return LatestConfig.DeepCopy();
+        });
 
     public Task<JsonElement> ValidateConfigAsync(
         ConfigDocument config,
@@ -154,10 +163,11 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
 
     public Task<JsonElement> ApplyConfigAsync(
         ConfigDocument config,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ulong? expectedRevision = null)
     {
         JsonElement payload = ConfigCodec.ToJsonElement(config);
-        return SendControlAsync(client => client.ApplyConfigAsync(payload, cancellationToken));
+        return SendControlAsync(client => client.ApplyConfigAsync(payload, cancellationToken, expectedRevision));
     }
 
     public async Task<AgentStatus> PauseAsync(CancellationToken cancellationToken = default)
@@ -234,7 +244,11 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
             client => client.CancelCaptureAsync(sessionId, cancellationToken)).ConfigureAwait(false);
     }
 
-    private async Task<JsonElement> SendControlAsync(Func<InputFlowClient, Task<JsonElement>> operation)
+    private Task<JsonElement> SendControlAsync(Func<InputFlowClient, Task<JsonElement>> operation) =>
+        SendControlAsync(operation, result => result);
+
+    private async Task<T> SendControlAsync<T>(
+        Func<InputFlowClient, Task<JsonElement>> operation, Func<JsonElement, T> accept)
     {
         await _controlGate.WaitAsync(_lifetime.Token).ConfigureAwait(false);
         InputFlowClient? client = _controlClient;
@@ -246,7 +260,12 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
 
         try
         {
-            return await operation(client).ConfigureAwait(false);
+            JsonElement result = await operation(client).ConfigureAwait(false);
+            if (!ReferenceEquals(_controlClient, client))
+            {
+                throw new OperationCanceledException("The Agent connection changed.");
+            }
+            return accept(result);
         }
         catch (Exception error)
         {
@@ -329,6 +348,7 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
         {
             await RefreshAuthorityAsync(includeConfig: true, cancellationToken).ConfigureAwait(false);
         }
+        if (generation != Volatile.Read(ref _generation)) return;
 
         switch (type)
         {
@@ -343,6 +363,7 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
                 await RefreshAuthorityAsync(includeConfig: false, cancellationToken).ConfigureAwait(false);
                 break;
             case "server_shutting_down":
+                lock (_stateLock) _agentShuttingDown = true;
                 SetConnection(AgentConnectionKind.Offline, "Agent 正在退出", false, false);
                 CompleteCaptureAsIndeterminate("Agent 已退出，录制未完成");
                 Interlocked.Increment(ref _generation);
@@ -353,10 +374,49 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
                 throw new ProtocolException("invalid_event", $"Unknown event type `{type}`");
         }
 
-        if (generation != Volatile.Read(ref _generation))
+    }
+
+    private void ObserveAgent(uint? processId)
+    {
+        Process? previous;
+        lock (_stateLock)
         {
-            return;
+            previous = _observedAgent;
+            _observedAgent = null;
+            _agentShuttingDown = false;
+            AgentExitedAbnormally = false;
         }
+        previous?.Dispose();
+        if (processId is not uint id) return;
+
+        Process? process = null;
+        try
+        {
+            process = Process.GetProcessById(checked((int)id));
+            process.Exited += AgentProcessExited;
+            lock (_stateLock) _observedAgent = process;
+            process.EnableRaisingEvents = true;
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException or ArgumentException)
+        {
+            lock (_stateLock)
+            {
+                if (ReferenceEquals(_observedAgent, process)) _observedAgent = null;
+            }
+            process?.Dispose();
+        }
+    }
+
+    private void AgentProcessExited(object? sender, EventArgs args)
+    {
+        if (sender is not Process process) return;
+        lock (_stateLock)
+        {
+            if (!ReferenceEquals(_observedAgent, process) || _agentShuttingDown || _disposed) return;
+            try { AgentExitedAbnormally = process.ExitCode != 0; }
+            catch (InvalidOperationException) { return; }
+        }
+        if (AgentExitedAbnormally) AuthorityChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task RecoverEventStreamAsync(long generation, CancellationToken cancellationToken)
@@ -565,6 +625,7 @@ public sealed class AgentConnectionCoordinator : IAgentGateway, IAsyncDisposable
         }
 
         _lifetime.Cancel();
+        ObserveAgent(null);
         Interlocked.Increment(ref _generation);
         await DropConnectionsAsync().ConfigureAwait(false);
         if (_eventTask is not null)

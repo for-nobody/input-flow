@@ -6,6 +6,11 @@
 >
 > 目标：完成正式发行所需的打包、文档、署名及「关于」页改动，用同一份 ZIP 验证启动、升级、普通规则和触控板 Stage 1～6。
 
+最终候选须在[品牌与原生托盘集成](ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)收尾后重新冻结。分发和
+「关于」验收同时核对该卡的 B01–B04、A01、D01、P01–P02，托盘及输入回归覆盖 S01–S07、T01–T05。
+旧冻结 ZIP 的成绩继续对应旧产物。新候选 U01 需验证 v4、v7、v8 读取，v9 正式保存、两个总开关偏好
+和下一未知 Schema（v10）的写保护。
+
 ## 1. 开工基线与版本范围
 
 1. 读取适用的 `AGENTS.md`、[文档治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、[发布路线](../planning/RELEASE_ROADMAP.md)、[启动器实施记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md)、[Windows 构建](../guides/BUILD_WINDOWS.md)和[实机验收工具](../guides/WINDOWS_ACCEPTANCE.md)。启动器已归档的快照基线为 `9d01fca`。以实际工作树为准，记录 HEAD、`git status --short` 和已有改动，保留维护者的工作。

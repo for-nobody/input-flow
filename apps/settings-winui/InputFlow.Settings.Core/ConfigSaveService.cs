@@ -72,7 +72,7 @@ public sealed class ConfigSaveService
         JsonElement apply;
         try
         {
-            apply = await _agent.ApplyConfigAsync(frozen, cancellationToken).ConfigureAwait(false);
+            apply = await _agent.ApplyConfigAsync(frozen, cancellationToken, current.Revision).ConfigureAwait(false);
         }
         catch (Exception error) when (MayLeaveMutationOutcomeUnknown(error))
         {
@@ -89,6 +89,8 @@ public sealed class ConfigSaveService
         {
             "applied" => await VerifyAppliedAsync(frozen, cleanupWarnings, cancellationToken)
                 .ConfigureAwait(false),
+            "config_changed" => ExternalChange(
+                frozen, await _agent.GetConfigAsync(cancellationToken).ConfigureAwait(false)),
             "validation_failed" => new SaveResult(
                 SaveResultKind.ValidationFailed,
                 "Agent 在提交时拒绝了草稿。",

@@ -7,6 +7,7 @@ namespace InputFlow_Settings;
 public sealed partial class MainPage
 {
     private TouchpadManagerWindow? _manager;
+    private bool _managerActivationPending;
     internal DraftSession SharedDraft => _draft;
     internal AgentConnectionCoordinator? Agent => _coordinator;
     internal CancellationToken PageToken => _pageLifetime.Token;
@@ -14,6 +15,8 @@ public sealed partial class MainPage
     private InfoBar ActiveCaptureBar => _captureFromManager && _manager is { } manager
         ? manager.Page.CaptureFeedback : CaptureBar;
     internal bool Connected => _coordinator?.Connection.ControlConnected == true;
+    private bool CanConfigure => Connected && _coordinator?.Connection.EventStreamConnected == true
+        && _coordinator.AgentExitedAbnormally == false && _coordinator.LatestStatus?.Tray?.CanConfigure != false;
 
     internal bool Supports(string capability) =>
         _coordinator?.Handshake?.Capabilities.Contains(capability, StringComparer.Ordinal) == true;
@@ -29,13 +32,18 @@ public sealed partial class MainPage
         bool pending = supported && _draft.IsDirty;
 
         _refreshingTouchpad = true;
+        InputRulesEnabled.IsOn = draft?.InputRulesEnabled ?? true;
+        InputRulesEnabled.IsEnabled = draft?.SchemaVersion >= 9 && CanConfigure && !_busy;
+        InputRulesStatus.Text = AppResources.Get(confirmed?.InputRulesEnabled == false
+            ? "RulesMaster_ConfirmedOff" : "RulesMaster_ConfirmedOn");
+        InputRulesStatus.Visibility = Visible(confirmed?.SchemaVersion >= 9);
         TouchpadExperimentEnabled.IsOn = draftEnabled;
-        TouchpadExperimentEnabled.IsEnabled = supported && Connected && !_busy;
+        TouchpadExperimentEnabled.IsEnabled = supported && CanConfigure && !_busy;
         _refreshingTouchpad = false;
         TouchpadPending.Visibility = Visible(pending);
-        TouchpadSaveButton.IsEnabled = Connected && !_busy && pending;
+        TouchpadSaveButton.IsEnabled = CanConfigure && !_busy && pending;
         TouchpadOverview.Visibility = Visible(enabled);
-        OpenTouchpadManager.IsEnabled = enabled && !_busy && !IsCapturing;
+        OpenTouchpadManager.IsEnabled = enabled && CanConfigure && !_busy && !IsCapturing;
         TouchpadExperimentStatus.Text = !Connected
             ? AppResources.Get(confirmed is null ? "Connection_OfflineMessage" : "Manager_LastKnownStatus")
             : !supported
@@ -65,11 +73,36 @@ public sealed partial class MainPage
         if (Connected && enabled) _touchpadStatusTimer.Start();
         else _touchpadStatusTimer.Stop();
         _manager?.Page.Refresh();
+        if (_managerActivationPending && Agent?.Connection.Kind == AgentConnectionKind.Online &&
+            confirmed is not null && !_busy && !IsCapturing)
+        {
+            _managerActivationPending = false;
+            if (CanConfigure && confirmed.Touchpad.ExperimentalEnabled)
+            {
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (_busy || IsCapturing)
+                    {
+                        _managerActivationPending = true;
+                    }
+                    else if (CanConfigure && Agent?.LatestConfig?.Touchpad.ExperimentalEnabled == true)
+                    {
+                        OpenManagerWindow();
+                    }
+                });
+            }
+        }
+    }
+
+    private void InputRulesEnabled_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_refreshingTouchpad || !_draft.IsLoaded || _busy || !CanConfigure) return;
+        _draft.SetInputRulesEnabled(InputRulesEnabled.IsOn);
     }
 
     private async void TouchpadExperimentEnabled_Toggled(object sender, RoutedEventArgs e)
     {
-        if (_refreshingTouchpad || !_draft.IsLoaded || _busy) return;
+        if (_refreshingTouchpad || !_draft.IsLoaded || _busy || !CanConfigure) return;
         bool enable = TouchpadExperimentEnabled.IsOn;
         if (enable == _draft.Draft.Touchpad.ExperimentalEnabled) return;
         if (enable)
@@ -91,7 +124,18 @@ public sealed partial class MainPage
 
     private void OpenTouchpadManager_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy || IsCapturing || TouchpadOverview.Visibility != Visibility.Visible) return;
+        if (!OpenTouchpadManager.IsEnabled) return;
+        OpenManagerWindow();
+    }
+
+    internal void RequestTouchpadManager()
+    {
+        _managerActivationPending = true;
+        RefreshTouchpadControls();
+    }
+
+    private void OpenManagerWindow()
+    {
         if (_manager is null)
         {
             var window = new TouchpadManagerWindow(this);

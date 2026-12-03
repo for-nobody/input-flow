@@ -1,0 +1,26 @@
+InputFlow brand assets / 品牌资源
+
+Copyright © 2026 for-nobody. All rights reserved.
+版权所有，保留所有权利。
+
+This notice applies to brand/logo-layered.svg, brand/logo-symbol.svg, the six
+artworks in each of icons/tray/dark/ and icons/tray/light/, and their exports
+and embedded copies in the official InputFlow software. Copies of the design
+sources and distributions are subject to the InputFlow Brand Policy:
+https://github.com/for-nobody/input-flow/blob/main/docs/governance/BRAND_POLICY.md
+The official portable ZIP supplies the policy as BRAND_POLICY.md next to this
+notice (ARTWORKS-LICENSE.txt).
+
+本声明适用于 brand/logo-layered.svg、brand/logo-symbol.svg、icons/tray/dark/
+和 icons/tray/light/ 各六个状态图，以及其导出物和嵌入官方 InputFlow 软件的副本。
+品牌资源依上述 InputFlow Brand Policy 使用。官方便携包在本声明旁提供品牌政策。
+
+Legacy, experimental and reference materials are accounted for separately in
+docs/reference/ARTWORKS_RESOURCES.md. This notice leaves valid prior grants
+intact. The software's MIT license and third-party terms apply to their own
+materials.
+
+历史、实验和参考材料见 docs/reference/ARTWORKS_RESOURCES.md。历史有效授权继续
+有效。软件的 MIT 许可证与第三方条款各自适用于其涵盖的材料。
+
+Project / 项目: https://github.com/for-nobody/input-flow

@@ -12,12 +12,13 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use inputflow_config::{
     Config, SCHEMA_VERSION, SaveReport, load, save_with_report, to_json_pretty, validate_config,
 };
 use inputflow_engine::{Key, Matcher, RuleIndex, SystemClock};
+use inputflow_windows::platform::tray_state::{Health, TrayState};
 use inputflow_windows::platform::{numpad, presentation, touchpad, windows};
 
 pub use inputflow_windows::platform::numpad::NumpadStatus;
@@ -86,6 +87,7 @@ pub struct RuntimeStatus {
     pub touchpad: TouchpadStatus,
     pub presentation: PresentationStatus,
     pub numpad: NumpadStatus,
+    pub tray: TrayState,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +104,7 @@ pub struct StartReport {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ApplyOutcome {
     Applied,
+    ConfigChanged,
     ValidationFailed,
     PersistenceFailed,
     RuntimeCancelled,
@@ -156,11 +159,16 @@ struct RuntimeThreads {
     touchpad: Option<touchpad::TouchpadThread>,
 }
 
+struct CommittedConfig {
+    value: Config,
+    revision: u64,
+}
+
 pub struct Runtime {
     config_path: PathBuf,
     config_write_block_reason: Option<String>,
     disk_config: Arc<Mutex<DiskConfig>>,
-    current_config: Arc<Mutex<Config>>,
+    current_config: Arc<Mutex<CommittedConfig>>,
     apply_lock: Mutex<()>,
     metadata: Arc<Mutex<RuntimeMetadata>>,
     hook_thread_id: AtomicU32,
@@ -271,14 +279,22 @@ impl Runtime {
         let rule_count = loaded.rules.len();
         let emergency_key = loaded.emergency_key;
         let source_schema_version = loaded.source_schema_version;
-        let config_write_block_reason = loaded.write_blocked_reason.clone();
+        let config_write_block_reason = loaded
+            .write_blocked_reason
+            .clone()
+            .or_else(|| disk_config.0.as_ref().err().cloned());
         let config_write_blocked = config_write_block_reason.is_some();
         let config_problems = loaded.problems.clone();
         let runtime = Self {
             config_path: options.config_path.clone(),
             config_write_block_reason: config_write_block_reason.clone(),
             disk_config: Arc::new(Mutex::new(disk_config)),
-            current_config: Arc::new(Mutex::new(loaded.config)),
+            current_config: Arc::new(Mutex::new(CommittedConfig {
+                value: loaded.config,
+                revision: SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(1, |elapsed| elapsed.as_nanos() as u64),
+            })),
             apply_lock: Mutex::new(()),
             metadata: Arc::new(Mutex::new(RuntimeMetadata {
                 phase: RuntimePhase::Ready,
@@ -313,6 +329,7 @@ impl Runtime {
 
     pub fn status(&self) -> RuntimeStatus {
         self.reap_reconciliation_thread();
+        let tray = self.tray_state();
         let metadata = self
             .metadata
             .lock()
@@ -337,15 +354,67 @@ impl Runtime {
             touchpad: touchpad::status(),
             presentation: presentation::status(),
             numpad: numpad::status(),
+            tray,
         }
     }
 
     pub fn current_config(&self) -> Config {
+        self.config_snapshot().0
+    }
+
+    pub fn rule_count(&self) -> usize {
+        self.rule_count.load(Ordering::Acquire)
+    }
+
+    pub fn config_snapshot(&self) -> (Config, u64) {
         self.reap_reconciliation_thread();
-        self.current_config
+        let current = self
+            .current_config
             .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
+            .unwrap_or_else(|error| error.into_inner());
+        (current.value.clone(), current.revision)
+    }
+
+    pub fn tray_state(&self) -> TrayState {
+        let mut snapshot = {
+            let current = self
+                .current_config
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            TrayState {
+                config_revision: current.revision,
+                rules_enabled: current.value.input_rules_enabled,
+                touchpad_enabled: current.value.touchpad.experimental_enabled,
+                paused: windows::is_suspended(),
+                health: Health::Ready,
+            }
+        };
+        let metadata = self
+            .metadata
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if metadata.phase != RuntimePhase::Ready {
+            return snapshot;
+        }
+        let hook_stopped = self.hook_stopped();
+        let touchpad = touchpad::status();
+        snapshot.health = if hook_stopped {
+            Health::HookStopped
+        } else if self.config_write_block_reason.is_some()
+            || matches!(
+                metadata.apply_reconciliation,
+                ApplyReconciliation::RecoveryRequired { .. }
+            )
+        {
+            Health::ConfigUnavailable
+        } else if snapshot.touchpad_enabled && touchpad.reason == "output_fault" {
+            Health::TouchpadOutputFault
+        } else if snapshot.touchpad_enabled && !touchpad.device_available {
+            Health::TouchpadUnavailable
+        } else {
+            Health::Ready
+        };
+        snapshot
     }
 
     pub fn identify_displays(&self) -> Result<(), String> {
@@ -365,6 +434,14 @@ impl Runtime {
     }
 
     pub fn apply_config(&self, draft: Config) -> ApplyReport {
+        self.apply_config_if_current(draft, None)
+    }
+
+    pub fn apply_config_if_current(
+        &self,
+        draft: Config,
+        expected_revision: Option<u64>,
+    ) -> ApplyReport {
         let _guard = match self.apply_lock.lock() {
             Ok(guard) => guard,
             Err(_) => {
@@ -410,7 +487,14 @@ impl Runtime {
             }
             _ => {}
         }
-        let old = self.current_config();
+        let (old, revision) = self.config_snapshot();
+        if expected_revision.is_some_and(|expected| expected != revision) {
+            return ApplyReport::failure(
+                ApplyOutcome::ConfigChanged,
+                "formal configuration changed before commit".to_string(),
+                false,
+            );
+        }
         touchpad::set_config_pending(true);
         let (report, disposition) = apply_transaction(
             &self.config_path,
@@ -583,11 +667,21 @@ impl Runtime {
             .lock()
             .map_err(|_| "runtime metadata lock is poisoned".to_string())?
             .phase;
-        if phase == RuntimePhase::Ready {
-            Ok(())
-        } else {
-            Err(format!("runtime is not ready ({phase:?})"))
+        if phase != RuntimePhase::Ready {
+            return Err(format!("runtime is not ready ({phase:?})"));
         }
+        if self.hook_stopped() {
+            return Err("the input Hook owner has stopped".to_string());
+        }
+        Ok(())
+    }
+
+    fn hook_stopped(&self) -> bool {
+        self.threads.lock().ok().is_none_or(|threads| {
+            threads
+                .as_ref()
+                .is_none_or(|threads| threads.hook.is_finished())
+        })
     }
 
     fn record_error(&self, error: &str) {
@@ -819,7 +913,7 @@ fn apply_transaction<P>(
 }
 
 fn apply_live_config(
-    current_config: &Arc<Mutex<Config>>,
+    current_config: &Arc<Mutex<CommittedConfig>>,
     metadata: &Arc<Mutex<RuntimeMetadata>>,
     rule_count: &Arc<AtomicUsize>,
     config: Config,
@@ -834,8 +928,12 @@ fn apply_live_config(
         .map(|validated| validated.rules.len())
         .unwrap_or(0);
     rule_count.store(enabled_rule_count, Ordering::Release);
+    touchpad::configure(touchpad_config);
+    presentation::configure(touchpad_config.experimental_enabled, presentation_config);
+    touchpad::set_config_pending(false);
     if let Ok(mut current) = current_config.lock() {
-        *current = config;
+        current.value = config;
+        current.revision = current.revision.wrapping_add(1);
     }
     if let Ok(mut metadata) = metadata.lock() {
         if let Some(validated) = validated {
@@ -844,14 +942,11 @@ fn apply_live_config(
         metadata.apply_reconciliation = reconciliation;
         metadata.last_error = None;
     }
-    touchpad::configure(touchpad_config);
-    presentation::configure(touchpad_config.experimental_enabled, presentation_config);
-    touchpad::set_config_pending(false);
 }
 
 fn reconcile_pending_apply_with<P>(
     config_path: &Path,
-    current_config: Arc<Mutex<Config>>,
+    current_config: Arc<Mutex<CommittedConfig>>,
     metadata: Arc<Mutex<RuntimeMetadata>>,
     rule_count: Arc<AtomicUsize>,
     pending: PendingApply<P>,
@@ -1213,7 +1308,10 @@ mod tests {
         let ApplyDisposition::Reconcile(pending) = disposition else {
             panic!("unknown completion must be reconciled");
         };
-        let current = Arc::new(Mutex::new(old));
+        let current = Arc::new(Mutex::new(CommittedConfig {
+            value: old,
+            revision: 1,
+        }));
         let metadata = Arc::new(Mutex::new(RuntimeMetadata {
             phase: RuntimePhase::Ready,
             emergency_key: Key::F12,
@@ -1235,7 +1333,8 @@ mod tests {
             save_with_report,
         );
 
-        assert_eq!(*current.lock().unwrap(), draft.clone());
+        assert_eq!(current.lock().unwrap().value, draft.clone());
+        assert_eq!(current.lock().unwrap().revision, 2);
         assert_eq!(rule_count.load(Ordering::Acquire), 1);
         assert_eq!(
             metadata.lock().unwrap().apply_reconciliation,

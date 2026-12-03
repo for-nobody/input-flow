@@ -165,14 +165,7 @@ public sealed partial class MainPage : Page
             ? AppResources.Get("Connection_OnlineTitle")
             : AppResources.Get("Connection_StatusTitle");
         _connectionMessage = ConnectionMessage(snapshot.Kind);
-        ConnectionBar.Severity = snapshot.Kind switch
-        {
-            AgentConnectionKind.Online => InfoBarSeverity.Success,
-            AgentConnectionKind.Connecting or AgentConnectionKind.EventStreamReconnecting => InfoBarSeverity.Warning,
-            _ => InfoBarSeverity.Error,
-        };
-        SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = snapshot.ControlConnected && !_busy;
-        PauseButton.IsEnabled = snapshot.ControlConnected && !_busy;
+        RefreshBrandStatus();
         UpdateShortWindowLayout();
         RefreshTouchpadControls();
     }
@@ -236,13 +229,54 @@ public sealed partial class MainPage : Page
                 UpdateShortWindowLayout();
             }
         }
+        RefreshBrandStatus();
         RefreshTouchpadControls();
+    }
+
+    private void RefreshBrandStatus()
+    {
+        InputFlowIcon icon = WindowBranding.IconFor(_coordinator);
+        string title = AppResources.Get($"TrayStatus_{icon}");
+        string? reason = icon switch
+        {
+            InputFlowIcon.Error => _coordinator?.AgentExitedAbnormally == true
+                ? "TrayReason_Exited" : "TrayReason_Hook",
+            InputFlowIcon.Warning when _coordinator?.Connection.Kind != AgentConnectionKind.Online
+                => _coordinator?.LatestStatus is null ? "TrayReason_Connection" : "TrayReason_LastKnown",
+            InputFlowIcon.Warning => _coordinator?.LatestStatus?.Tray?.Health switch
+            {
+                "touchpad_unavailable" => "TrayReason_Touchpad",
+                "touchpad_output_fault" => "TrayReason_Output",
+                "config_unavailable" => "TrayReason_Config",
+                _ => "TrayReason_Connection",
+            },
+            InputFlowIcon.Paused => _coordinator?.LatestStatus?.Suspended == true
+                ? "TrayReason_Pause" : "TrayReason_BothOff",
+            _ => null,
+        };
+        TrayStatusText.Text = reason is null ? title : $"{title} ({AppResources.Get(reason)})";
+        if (icon is InputFlowIcon.Warning or InputFlowIcon.Error)
+        {
+            ConnectionBar.Severity = icon == InputFlowIcon.Error ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+            if (_coordinator?.Connection.Kind != AgentConnectionKind.Online)
+            {
+                _connectionMessage = TrayStatusText.Text;
+                UpdateShortWindowLayout();
+            }
+        }
+        else
+        {
+            ConnectionBar.Severity = _coordinator?.LatestStatus?.LastError is null
+                ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+        }
+        SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = CanConfigure && !_busy;
+        PauseButton.IsEnabled = Connected && icon != InputFlowIcon.Error && !_busy;
     }
 
     private async void AboutLegal_Click(object sender, RoutedEventArgs e)
     {
         var button = (Button)sender;
-        string file = button == AboutLicenseButton ? "LICENSE.txt" : "THIRD-PARTY-NOTICES.txt";
+        if (button.Tag is not string file) return;
         string contents;
         try
         {
@@ -1130,11 +1164,9 @@ public sealed partial class MainPage : Page
 
     private void RefreshOperationControls()
     {
-        bool connected = _coordinator?.Connection.ControlConnected == true;
         RulesHost.IsEnabled = !_busy;
         SettingsPage.IsEnabled = !_busy;
-        SaveButton.IsEnabled = SettingsApplyButton.IsEnabled = !_busy && connected;
-        PauseButton.IsEnabled = !_busy && connected;
+        RefreshBrandStatus();
         RefreshTouchpadControls();
     }
 

@@ -19,7 +19,6 @@ internal sealed class TouchpadManagerWindow : Window
         var titleBar = new TitleBar
         {
             Title = Title,
-            IconSource = new ImageIconSource { ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/AppIcon.ico")) },
         };
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -31,7 +30,7 @@ internal sealed class TouchpadManagerWindow : Window
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(titleBar);
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        WindowBranding.Attach(this, root, host.Agent, titleBar);
         AppWindow.Resize(new SizeInt32(1040, 760));
         AppWindow.Closing += Closing;
         Closed += (_, _) => AppWindow.Closing -= Closing;

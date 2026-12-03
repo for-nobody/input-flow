@@ -427,7 +427,6 @@ fn set_bypassed(bypassed: bool) {
         }
         super::touchpad::invalidate();
         STATE_REVISION.fetch_add(1, Ordering::AcqRel);
-        super::shell::notify_runtime_state_changed();
     }
 }
 

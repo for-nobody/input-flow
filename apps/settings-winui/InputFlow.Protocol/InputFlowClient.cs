@@ -1,4 +1,6 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 
 namespace InputFlow.Protocol;
@@ -20,6 +22,13 @@ public sealed class InputFlowClient : IAsyncDisposable
     }
 
     public HandshakeInfo Handshake { get; private set; } = null!;
+
+    public uint? ServerProcessId =>
+        GetNamedPipeServerProcessId(_pipe.SafePipeHandle, out uint processId) ? processId : null;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
 
     public static async Task<InputFlowClient> ConnectAsync(
         string? pipeName = null,
@@ -82,8 +91,9 @@ public sealed class InputFlowClient : IAsyncDisposable
 
     public Task<JsonElement> ApplyConfigAsync(
         JsonElement config,
-        CancellationToken cancellationToken = default) =>
-        SendAsync("apply_config", writer => WriteConfigParameter(writer, config), cancellationToken);
+        CancellationToken cancellationToken = default,
+        ulong? expectedRevision = null) =>
+        SendAsync("apply_config", writer => WriteConfigParameter(writer, config, expectedRevision), cancellationToken);
 
     public Task<JsonElement> PauseAsync(CancellationToken cancellationToken = default) =>
         SendAsync("pause", WriteEmptyObject, cancellationToken);
@@ -258,11 +268,15 @@ public sealed class InputFlowClient : IAsyncDisposable
         writer.WriteEndObject();
     }
 
-    private static void WriteConfigParameter(Utf8JsonWriter writer, JsonElement config)
+    private static void WriteConfigParameter(Utf8JsonWriter writer, JsonElement config, ulong? expectedRevision = null)
     {
         writer.WriteStartObject();
         writer.WritePropertyName("config");
         config.WriteTo(writer);
+        if (expectedRevision is ulong revision)
+        {
+            writer.WriteNumber("expected_config_revision", revision);
+        }
         writer.WriteEndObject();
     }
 

@@ -13,9 +13,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use inputflow_runtime::{ApplyOutcome, CaptureOutcome, Runtime, RuntimeOptions, default_data_dir};
-use inputflow_windows::platform::shell::{
-    AGENT_INSTANCE_NAME, SingleInstance, SingleInstanceGuard, TrayEvent, TrayHandle,
-    allow_settings_foreground, notify_settings_error, show_settings_error,
+use inputflow_windows::platform::{
+    shell::{
+        AGENT_INSTANCE_NAME, SingleInstance, SingleInstanceGuard, TrayEvent, TrayHandle,
+        allow_settings_foreground, notify_settings_error, show_settings_error, tray_state,
+    },
+    tray_state::Health,
 };
 
 use crate::ipc::AgentIpc;
@@ -117,7 +120,7 @@ fn main() {
 
     if instance == SingleInstance::AlreadyRunning {
         let settings = resolve_settings_path(args.settings_path.as_deref());
-        if let Err(error) = launch_settings(&settings, &log) {
+        if let Err(error) = launch_settings(&settings, false, &log) {
             log.write("ERROR", &format!("second_instance: {error}"));
             show_settings_error(&error);
             std::process::exit(3);
@@ -168,7 +171,7 @@ fn run_agent(args: Args, log: &Arc<AgentLog>) -> Result<(), String> {
     let mut tray = if args.no_tray {
         None
     } else {
-        Some(TrayHandle::start()?)
+        Some(TrayHandle::start(runtime.tray_state())?)
     };
 
     let mut ipc = AgentIpc::start(Arc::clone(&runtime), Arc::clone(log))?;
@@ -282,7 +285,12 @@ fn run_tray_loop(
         };
 
         match event {
-            TrayEvent::OpenSettings => {
+            TrayEvent::OpenSettings | TrayEvent::OpenManager => {
+                let manager = event == TrayEvent::OpenManager;
+                if manager && !tray_state().can_open_manager() {
+                    log.write("INFO", "tray: Touchpad Manager is unavailable");
+                    continue;
+                }
                 if settings_start.len() >= 4 {
                     log.write(
                         "INFO",
@@ -290,7 +298,7 @@ fn run_tray_loop(
                     );
                     continue;
                 }
-                match launch_settings(settings_path, log) {
+                match launch_settings(settings_path, manager, log) {
                     Ok(child) => settings_start.push(SettingsStart {
                         child,
                         at: Instant::now(),
@@ -298,25 +306,79 @@ fn run_tray_loop(
                     Err(error) => report_settings_error(error, log),
                 }
             }
-            TrayEvent::TogglePause => {
-                if runtime.status().suspended {
-                    runtime.resume()?;
-                    log.write("INFO", "tray: resumed");
-                } else {
-                    let report = runtime.pause()?;
-                    log.write(
-                        "INFO",
-                        &format!(
-                            "tray: paused held={} output_complete={}",
-                            report.held_events, report.output_complete
-                        ),
-                    );
+            TrayEvent::SetPaused(paused) => {
+                let state = runtime.tray_state();
+                if state.health == Health::HookStopped || state.paused == paused {
+                    continue;
                 }
+                let result = if paused {
+                    runtime.pause().map(|report| {
+                        format!(
+                            "paused held={} output_complete={}",
+                            report.held_events, report.output_complete
+                        )
+                    })
+                } else {
+                    runtime.resume().map(|()| "resumed".to_owned())
+                };
+                match result {
+                    Ok(message) => log.write("INFO", &format!("tray: {message}")),
+                    Err(error) => log.write("ERROR", &format!("tray pause: {error}")),
+                }
+            }
+            TrayEvent::SetRules { enabled, revision } => {
+                apply_tray_switch(runtime, revision, log, |config| {
+                    config.input_rules_enabled = enabled
+                });
+            }
+            TrayEvent::SetTouchpad { enabled, revision } => {
+                apply_tray_switch(runtime, revision, log, |config| {
+                    config.touchpad.experimental_enabled = enabled
+                });
             }
             TrayEvent::Exit => break,
         }
     }
     Ok(())
+}
+
+fn apply_tray_switch(
+    runtime: &Runtime,
+    revision: u64,
+    log: &AgentLog,
+    change: impl FnOnce(&mut inputflow_config::Config),
+) {
+    if !tray_state().can_configure() || !runtime.tray_state().can_configure() {
+        log.write("WARN", "tray: configuration is currently unavailable");
+        return;
+    }
+    let (mut config, current_revision) = runtime.config_snapshot();
+    if revision != current_revision {
+        log.write(
+            "INFO",
+            "tray: ignored a menu selection from an older configuration",
+        );
+        return;
+    }
+    change(&mut config);
+    let result = runtime.apply_config_if_current(config, Some(revision));
+    if result.outcome == ApplyOutcome::Applied {
+        log.write("INFO", "tray: feature preference saved and applied");
+    } else {
+        log.write(
+            "WARN",
+            &format!(
+                "tray: feature change {:?}: {:?} {:?}",
+                result.outcome, result.error, result.validation_errors
+            ),
+        );
+        if !matches!(
+            result.outcome,
+            ApplyOutcome::ConfigChanged | ApplyOutcome::RuntimeBusy
+        ) {
+            inputflow_windows::platform::shell::notify_tray_control_error();
+        }
+    }
 }
 
 fn resolve_settings_path(explicit: Option<&Path>) -> PathBuf {
@@ -329,7 +391,7 @@ fn resolve_settings_path(explicit: Option<&Path>) -> PathBuf {
     })
 }
 
-fn launch_settings(path: &Path, log: &AgentLog) -> Result<Child, String> {
+fn launch_settings(path: &Path, open_manager: bool, log: &AgentLog) -> Result<Child, String> {
     let path = std::path::absolute(path).map_err(|error| {
         format!(
             "failed to resolve Settings path `{}`: {error}",
@@ -345,7 +407,11 @@ fn launch_settings(path: &Path, log: &AgentLog) -> Result<Child, String> {
     let directory = path
         .parent()
         .ok_or_else(|| format!("Settings path has no parent: `{}`", path.display()))?;
-    let child = Command::new(&path)
+    let mut command = Command::new(&path);
+    if open_manager {
+        command.arg("--touchpad-manager");
+    }
+    let child = command
         .current_dir(directory)
         .env("DOTNET_DISABLE_GUI_ERRORS", "1")
         .env_remove("MICROSOFT_WINDOWSAPPRUNTIME_BOOTSTRAP_INITIALIZE_SHOWUI")

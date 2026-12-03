@@ -1,5 +1,9 @@
 # InputFlow
 
+<img src="artworks/brand/logo-symbol.svg" alt="InputFlow 品牌标识" width="72">
+
+**Flow your next input.**
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 InputFlow 是 Windows 全局键盘与鼠标输入组合引擎。它只暂扣可能构成已启用规则的事件；命中后消费输入
@@ -11,7 +15,7 @@ InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建
 UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载的 ZIP 已复核 SHA-256。
 参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
-`v1.0.0` 便携版正在实施与联合验收。开发检出包括同键双击、演示激光笔、虚拟操作面板和独立触控板管理器。
+`v1.0.0` 便携版正在联合验收。开发检出包括同键双击、演示激光笔、虚拟操作面板、独立触控板管理器和新的品牌资源与原生托盘。
 触控点击是默认关闭的实验功能，手动启用后仍可能意外点击或改变焦点。正式长测尚未执行。
 [v1.0.0 候选说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
 [触控板归档](docs/archive/touchpad/README.md)
@@ -34,8 +38,9 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 - Rust/Win32 常驻 Agent、托盘、单实例和 Explorer 托盘恢复。
 - 版本化、有限帧、当前用户 ACL 的 Windows Named Pipe。
 - WinUI 规则编辑、录制、连接协调、诊断和可访问性支持。
-- Schema v8 支持多套触控板布局及自定义区域。Agent 读取 Schema v1～v8 并迁移既有规则。
+- Agent 读取 Schema v1～v9，保存为 Schema v9，支持多套触控板布局、自定义区域及独立的普通规则总开关。
   鼠标方向规则始终放行指针移动。
+- 原生托盘支持六种状态，提供两个独立总开关、设置、触控板管理器与全局暂停入口。
 
 ## 运行 Windows x64 便携包
 
@@ -115,5 +120,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 
 Copyright (c) 2026 for-nobody。
 
-InputFlow 采用 [MIT License](LICENSE)。第三方组件及其许可证见
-[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)；发布包还包含锁定依赖的完整许可文件。
+InputFlow 软件采用 [MIT License](LICENSE)。正式图形适用[美术许可](artworks/LICENSE.txt)与
+[InputFlow 品牌政策](docs/governance/BRAND_POLICY.md)。第三方组件保留各自的条款，便携包附适用的声明和许可。

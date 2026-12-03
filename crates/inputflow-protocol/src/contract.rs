@@ -120,6 +120,13 @@ pub struct ConfigParams {
     pub config: Config,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApplyConfigParams {
+    pub config: Config,
+    pub expected_config_revision: Option<u64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BeginCaptureParams {
@@ -136,6 +143,8 @@ pub struct CancelCaptureParams {
 #[serde(deny_unknown_fields)]
 pub struct ConfigResult {
     pub config: Config,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config_revision: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,11 +178,23 @@ pub struct StatusResult {
     pub reconciliation_request_id: Option<u64>,
     pub last_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tray: Option<TrayStatusResult>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub touchpad: Option<TouchpadStatusResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<PresentationStatusResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub numpad: Option<NumpadStatusResult>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrayStatusResult {
+    pub config_revision: u64,
+    pub rules_enabled: bool,
+    pub touchpad_enabled: bool,
+    pub paused: bool,
+    pub health: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

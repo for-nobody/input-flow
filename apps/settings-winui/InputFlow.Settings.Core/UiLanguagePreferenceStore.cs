@@ -29,7 +29,11 @@ public sealed class UiLanguagePreferenceStore
 
     public static UiLanguagePreferenceStore CreateDefault()
     {
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string? localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (string.IsNullOrWhiteSpace(localAppData))
+        {
+            localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        }
         return new UiLanguagePreferenceStore(Path.Combine(localAppData, "InputFlow", "ui-preferences.json"));
     }
 

@@ -519,6 +519,22 @@ Run("UI language preference rejects corrupt and unsupported values", () =>
     }
 });
 
+Run("Schema v9 master preference and tray precedence", () =>
+{
+    ConfigDocument legacy = ParseFixture(root, "v4-valid.json");
+    Assert(legacy.InputRulesEnabled, "legacy rule behavior changed");
+    ConfigDocument disabled = legacy with { SchemaVersion = ConfigDocument.CurrentSchemaVersion, InputRulesEnabled = false };
+    ConfigDocument roundTrip = ConfigCodec.Parse(ConfigCodec.ToJsonElement(disabled));
+    Assert(!roundTrip.InputRulesEnabled && roundTrip.EnabledRuleCount == 0 &&
+        roundTrip.Rules.Select(rule => rule.Enabled).SequenceEqual(legacy.Rules.Select(rule => rule.Enabled)),
+        "the master switch changed per-rule preferences");
+    Assert(new AgentTrayStatus(1, false, true, false, "ready").Icon == InputFlowIcon.Touchpad,
+        "touchpad-only state was not recognized");
+    Assert(new AgentTrayStatus(1, true, true, true, "ready").Icon == InputFlowIcon.Paused &&
+        new AgentTrayStatus(1, true, true, true, "ipc_unavailable").Icon == InputFlowIcon.Warning &&
+        new AgentTrayStatus(1, true, true, true, "hook_stopped").Icon == InputFlowIcon.Error,
+        "health and pause precedence is incorrect");
+});
 Console.WriteLine($"InputFlow.Settings.Core tests passed: {passed}");
 
 if (args.Contains("--live-panel", StringComparer.Ordinal))
@@ -548,7 +564,7 @@ if (args.Contains("--live-panel", StringComparer.Ordinal))
     Assert(ConfigCodec.DeepEquals(draft, formal), "live panel geometry or binding changed in round-trip");
     result = await service.SaveAsync(baseline, formal);
     Assert(result.IsApplied && ConfigCodec.DeepEquals(await gateway.GetConfigAsync(), baseline), "failed to restore the isolated baseline");
-    Console.WriteLine("PASS live Settings v8 fractional draft, Agent apply, readback and baseline restoration");
+    Console.WriteLine("PASS live Settings fractional panel draft, Agent apply, readback and baseline restoration");
 }
 
 if (args.Contains("--live-closeout", StringComparer.Ordinal))
@@ -556,8 +572,8 @@ if (args.Contains("--live-closeout", StringComparer.Ordinal))
     await using var gateway = new AgentConnectionCoordinator();
     await gateway.ConnectAsync();
     ConfigDocument baseline = await gateway.GetConfigAsync();
-    Assert(baseline.SchemaVersion == 8 && baseline.Rules.Count == 0 && !baseline.Touchpad.ExperimentalEnabled,
-        "use a dedicated empty Schema v8 test Agent");
+    Assert(baseline.SchemaVersion == ConfigDocument.CurrentSchemaVersion && baseline.Rules.Count == 0 && !baseline.Touchpad.ExperimentalEnabled,
+        "use a dedicated empty test Agent on the current schema");
     var save = new ConfigSaveService(gateway);
     ConfigDocument draft = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 210 } };
     ConfigDocument first = baseline with { Touchpad = baseline.Touchpad with { ShortMilliseconds = 220 } };
@@ -809,7 +825,8 @@ sealed class FakeGateway : IAgentGateway
 
     public Task<JsonElement> ApplyConfigAsync(
         ConfigDocument config,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ulong? expectedRevision = null)
     {
         ApplyCalls++;
         if (ApplyException is not null)

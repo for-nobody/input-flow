@@ -1,5 +1,9 @@
 # InputFlow
 
+<img src="artworks/brand/logo-symbol.svg" alt="InputFlow brand symbol" width="72">
+
+**Flow your next input.**
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 InputFlow is a Windows-wide keyboard and mouse combination engine. It withholds only input that may form an
@@ -12,8 +16,9 @@ InputFlow v0.9.0 is available as a public GitHub Pre-release. The final RC-01 bu
 Settings, UI Automation, Narrator, layout, configuration, and physical-input smoke checks. The published ZIP's
 SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
-The `v1.0.0` portable candidate is in implementation and integrated acceptance. The checkout includes
-same-key double taps, a presentation pointer, a virtual touchpad panel, and a dedicated Touchpad Manager.
+The `v1.0.0` portable candidate is in integrated acceptance. The checkout includes same-key double taps,
+a presentation pointer, a virtual touchpad panel, a dedicated Touchpad Manager, and the new brand artwork
+and native tray controls.
 Touch Click is experimental and off by default. When enabled, unintended clicks or focus changes can
 still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V1.0.0.md) ·
 [Current status](docs/status/CURRENT_STATUS.md) · [Touchpad archive](docs/archive/touchpad/README.md)
@@ -39,8 +44,9 @@ still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V
 - Rust/Win32 resident Agent with tray controls, single instance handling, and Explorer tray recovery.
 - Versioned, bounded Windows Named Pipe IPC protected for the current user.
 - WinUI rule editing, input capture, connection coordination, diagnostics, and accessible labels/status regions.
-- Schema v8 supports multiple touchpad layouts and custom areas. The Agent reads schemas v1 through v8
-  and migrates existing rules. Normal pointer movement passes through mouse-direction matching.
+- The Agent reads schemas v1 through v9 and saves Schema v9, with multiple touchpad layouts, custom
+  regions, and a separate input-rule master switch. Normal pointer movement passes through direction matching.
+- The native tray shows six states and offers independent switches, Settings, Touchpad Manager, and Pause All.
 
 ## Run the Windows x64 portable package
 
@@ -125,6 +131,6 @@ complete input traces.
 
 Copyright (c) 2026 for-nobody.
 
-InputFlow is licensed under the [MIT License](LICENSE). Third-party notices are in
-[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt); distribution packages also include the locked dependencies'
-license files.
+InputFlow software is licensed under the [MIT License](LICENSE). The official graphics are covered by the
+[artwork notice](artworks/LICENSE.txt) and [InputFlow Brand Policy](docs/governance/BRAND_POLICY.md).
+Bundled third-party components keep their own terms. Portable ZIPs include the applicable notices and licenses.

@@ -29,6 +29,8 @@ $settingsAppManifest = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Settin
 $settingsPackageManifest = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Settings\Package.appxmanifest'
 $protocolConstants = Join-Path $repoRoot 'apps\settings-winui\InputFlow.Protocol\ProtocolConstants.cs'
 $projectLicense = Join-Path $repoRoot 'LICENSE'
+$artworkLicense = Join-Path $repoRoot 'artworks\LICENSE.txt'
+$brandPolicy = Join-Path $repoRoot 'docs\governance\BRAND_POLICY.md'
 $thirdPartyNotices = Join-Path $repoRoot 'THIRD-PARTY-NOTICES.txt'
 $englishUserGuide = Join-Path $repoRoot 'docs\guides\USER_GUIDE.en-US.md'
 $chineseUserGuide = Join-Path $repoRoot 'docs\guides\USER_GUIDE.md'
@@ -42,6 +44,8 @@ foreach ($requiredInput in @(
     $settingsPackageManifest,
     $protocolConstants,
     $projectLicense,
+    $artworkLicense,
+    $brandPolicy,
     $thirdPartyNotices,
     $englishUserGuide,
     $chineseUserGuide
@@ -287,9 +291,12 @@ try {
         $content = [System.IO.File]::ReadAllText($document.Value)
         $content = [regex]::Replace($content, '\((?:\.\./guides/)?USER_GUIDE\.md\)', '(README.zh-CN.md)')
         $content = [regex]::Replace($content, '\((?:\.\./guides/)?USER_GUIDE\.en-US\.md\)', '(README.md)')
+        $content = $content.Replace('(../governance/BRAND_POLICY.md)', '(BRAND_POLICY.md)')
         [System.IO.File]::WriteAllText((Join-Path $stagingPackage $document.Key), $content, $utf8)
     }
     Copy-Item -LiteralPath $projectLicense -Destination (Join-Path $stagingPackage 'LICENSE.txt')
+    Copy-Item -LiteralPath $artworkLicense -Destination (Join-Path $stagingPackage 'ARTWORKS-LICENSE.txt')
+    Copy-Item -LiteralPath $brandPolicy -Destination (Join-Path $stagingPackage 'BRAND_POLICY.md')
     Copy-Item -LiteralPath $thirdPartyNotices -Destination (Join-Path $stagingPackage 'THIRD-PARTY-NOTICES.txt')
 
     $licensesRoot = Join-Path $stagingPackage 'Licenses'
@@ -404,10 +411,13 @@ try {
         'InputFlow.Settings.pri',
         'InputFlow.Settings.runtimeconfig.json',
         'Assets/AppIcon.ico',
+        'Assets/BrandSymbol.png',
         'README.md',
         'README.zh-CN.md',
         'RELEASE_NOTES.md',
         'LICENSE.txt',
+        'ARTWORKS-LICENSE.txt',
+        'BRAND_POLICY.md',
         'THIRD-PARTY-NOTICES.txt',
         'Manage-InputFlow-Autostart.ps1',
         'Enable-InputFlow-Autostart.cmd',
@@ -426,6 +436,9 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $stagingPackage $name) -PathType Leaf)) {
             throw "Required package file is missing: $name"
         }
+    }
+    Invoke-Checked 'Package artwork and PE icon audit' {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'test-artworks.ps1') -PackageRoot $stagingPackage
     }
     $nativeFiles = @(
         'InputFlow.exe', 'inputflow-agent.exe', 'InputFlow.Settings.exe', 'nethost.dll',
@@ -475,7 +488,7 @@ try {
         }
     }
     $forbidden = @(Get-ChildItem -LiteralPath $stagingPackage -File -Recurse | Where-Object {
-        $_.Extension -in @('.pdb', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle') -or
+        $_.Extension -in @('.pdb', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle', '.svg') -or
         $_.Name -in @(
             'config.json', 'ui-preferences.json', 'agent.log', 'dotnet.exe', 'hostfxr.dll', 'hostpolicy.dll',
             'coreclr.dll', 'clrjit.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll',
@@ -508,6 +521,8 @@ try {
         release_channel = 'release'
         project_license = 'MIT'
         project_license_file = 'LICENSE.txt'
+        brand_policy_file = 'BRAND_POLICY.md'
+        artwork_license_file = 'ARTWORKS-LICENSE.txt'
         project_copyright = $copyright
         legal_notices = 'THIRD-PARTY-NOTICES.txt and Licenses/'
         deployment = 'unpackaged-portable-directory'

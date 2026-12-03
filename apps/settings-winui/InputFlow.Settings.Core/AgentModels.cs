@@ -28,7 +28,8 @@ public sealed record AgentStatus(
     string? LastError,
     TouchpadStatus? Touchpad = null,
     PresentationStatus? Presentation = null,
-    NumpadStatus? Numpad = null)
+    NumpadStatus? Numpad = null,
+    AgentTrayStatus? Tray = null)
 {
     public static AgentStatus Parse(JsonElement value) => new(
         RequiredString(value, "phase"),
@@ -52,10 +53,45 @@ public sealed record AgentStatus(
             : null,
         value.TryGetProperty("numpad", out JsonElement numpad) && numpad.ValueKind == JsonValueKind.Object
             ? NumpadStatus.Parse(numpad)
+            : null,
+        value.TryGetProperty("tray", out JsonElement tray) && tray.ValueKind == JsonValueKind.Object
+            ? AgentTrayStatus.Parse(tray)
             : null);
 
     private static string RequiredString(JsonElement value, string name) =>
         value.GetProperty(name).GetString() ?? throw new FormatException($"{name} must be a string");
+}
+
+public enum InputFlowIcon
+{
+    Rules, Touchpad, All, Paused, Warning, Error,
+}
+
+public sealed record AgentTrayStatus(
+    ulong ConfigRevision, bool RulesEnabled, bool TouchpadEnabled, bool Paused, string Health)
+{
+    public bool CanConfigure => Health is "ready" or "touchpad_unavailable" or "touchpad_output_fault";
+
+    public InputFlowIcon Icon => ResolveIcon(RulesEnabled, TouchpadEnabled, Paused, Health);
+
+    public static InputFlowIcon ResolveIcon(bool rulesEnabled, bool touchpadEnabled, bool paused, string health) =>
+        health switch
+        {
+            "hook_stopped" => InputFlowIcon.Error,
+            "ready" when paused => InputFlowIcon.Paused,
+            "ready" when rulesEnabled && touchpadEnabled => InputFlowIcon.All,
+            "ready" when rulesEnabled => InputFlowIcon.Rules,
+            "ready" when touchpadEnabled => InputFlowIcon.Touchpad,
+            "ready" => InputFlowIcon.Paused,
+            _ => InputFlowIcon.Warning,
+        };
+
+    public static AgentTrayStatus Parse(JsonElement value) => new(
+        value.GetProperty("config_revision").GetUInt64(),
+        value.GetProperty("rules_enabled").GetBoolean(),
+        value.GetProperty("touchpad_enabled").GetBoolean(),
+        value.GetProperty("paused").GetBoolean(),
+        value.GetProperty("health").GetString() ?? "unknown");
 }
 
 public sealed record NumpadStatus(string Phase, string Reason, ulong Confirmed, ulong Cancelled, ulong InsertedInputs)

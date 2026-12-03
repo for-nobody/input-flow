@@ -173,10 +173,12 @@ public sealed record TouchpadDocument
 
 public sealed record ConfigDocument
 {
-    public const uint CurrentSchemaVersion = 8;
+    public const uint CurrentSchemaVersion = 9;
     public const uint CompatibleSchemaVersion = 4;
 
     public uint SchemaVersion { get; init; } = CurrentSchemaVersion;
+    public bool InputRulesEnabled { get; init; } = true;
+    public ulong? Revision { get; init; }
 
     public required KeyIdentity EmergencyBypassKey { get; init; }
 
@@ -188,6 +190,8 @@ public sealed record ConfigDocument
     public ConfigDocument DeepCopy() => new()
     {
         SchemaVersion = SchemaVersion,
+        InputRulesEnabled = InputRulesEnabled,
+        Revision = Revision,
         EmergencyBypassKey = EmergencyBypassKey,
         Rules = Rules.Select(rule => rule.DeepCopy()).ToList(),
         Touchpad = Touchpad,
@@ -195,7 +199,7 @@ public sealed record ConfigDocument
         Numpad = Numpad,
     };
 
-    public int EnabledRuleCount => Rules.Count(rule => rule.Enabled);
+    public int EnabledRuleCount => InputRulesEnabled ? Rules.Count(rule => rule.Enabled) : 0;
 }
 
 public static class ConfigCodec
@@ -244,6 +248,7 @@ public static class ConfigCodec
         return new ConfigDocument
         {
             SchemaVersion = Math.Max(sourceVersion, ConfigDocument.CompatibleSchemaVersion),
+            InputRulesEnabled = sourceVersion < 9 || root.GetProperty("input_rules_enabled").GetBoolean(),
             EmergencyBypassKey = emergency,
             Rules = rules,
             Touchpad = touchpad,
@@ -257,6 +262,13 @@ public static class ConfigCodec
             },
         };
     }
+
+    public static ConfigDocument ParseSnapshot(JsonElement result) =>
+        Parse(result.GetProperty("config")) with
+        {
+            Revision = result.TryGetProperty("config_revision", out JsonElement revision)
+                ? revision.GetUInt64() : null,
+        };
 
     public static JsonElement ToJsonElement(ConfigDocument config)
     {
@@ -284,6 +296,10 @@ public static class ConfigCodec
         using var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = indented });
         writer.WriteStartObject();
         writer.WriteNumber("schema_version", config.SchemaVersion);
+        if (config.SchemaVersion >= 9)
+        {
+            writer.WriteBoolean("input_rules_enabled", config.InputRulesEnabled);
+        }
         writer.WritePropertyName("emergency_bypass_key");
         WriteKey(writer, config.EmergencyBypassKey);
         writer.WriteStartArray("rules");

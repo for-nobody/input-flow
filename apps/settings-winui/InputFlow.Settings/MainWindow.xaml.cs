@@ -21,11 +21,16 @@ public sealed partial class MainWindow : Window
         AppTitleBar.Title = Title;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        WindowBranding.Attach(this, (FrameworkElement)Content, coordinator, AppTitleBar);
         AppWindow.Resize(new SizeInt32(1100, 720));
         AppWindow.Closing += AppWindow_Closing;
         Closed += MainWindow_Closed;
         RootFrame.Navigate(typeof(MainPage), coordinator);
+    }
+
+    internal void RequestTouchpadManager()
+    {
+        if (RootFrame.Content is MainPage page) page.RequestTouchpadManager();
     }
 
     private async void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)

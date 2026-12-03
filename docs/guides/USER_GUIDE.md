@@ -1,5 +1,7 @@
 # InputFlow 用户指南（Windows x64 便携包）
 
+**Flow your next input.**
+
 [English](USER_GUIDE.en-US.md) | [简体中文](USER_GUIDE.md)
 
 InputFlow 是一个本地运行的键盘与鼠标组合工具。`inputflow-agent.exe` 常驻并拥有托盘、输入 Hook、
@@ -67,7 +69,10 @@ Settings 会保留草稿并要求重新确认。
 ## 暂停、关闭和退出
 
 - `F12`：紧急暂停／恢复。
-- 托盘菜单：显示权威状态，并可暂停、恢复、打开 Settings 或退出 Agent。
+- 托盘右键菜单显示当前状态。**启用输入规则**与**启用触控板**分别保存各自的总开关，保留逐条规则及触控板偏好。
+  **暂停全部／恢复全部**保留两项选择。双击图标打开设置。
+- 触控板总开关已启用且控制连接可用时，可从托盘打开触控板管理器。菜单勾选显示已保存的偏好。
+  Settings 中编辑的偏好在应用成功后生效。警告或错误的原因见托盘提示及设置与诊断。
 - 关闭 Settings：只关闭设置程序，Agent 与规则继续运行。
 - **Exit InputFlow**：正常退出 Agent；若有已消费按键仍处于按住状态，最多等待两秒接收释放。
 - 强制结束进程不能保证恢复此前已经暂扣的历史输入。
@@ -93,8 +98,9 @@ Settings 会保留草稿并要求重新确认。
 4. 如果使用自启动，从新目录重新运行启用脚本。
 5. 双击新目录的 `InputFlow.exe`，核对规则、启用状态、方向参数和既有触控板偏好。确认后再删除旧程序目录。
 
-当前 Agent 读取 Schema v1～v8。发布版 v0.9.0 的 v4 规则会迁移，未配置的触控点击默认关闭。
-已有触控板开关和参数随配置保留。v7 数字键盘迁移成经典布局。启动时在内存中迁移，应用时才保存 v8。
+当前 Agent 读取 Schema v1～v9。发布版 v0.9.0 的 v4 规则会迁移，未配置的触控点击默认关闭。
+旧版迁移后普通规则总开关默认为开启。已有触控板偏好随配置保留，v7 数字键盘迁移成经典布局。
+启动时在内存中迁移，应用时才保存 v9。
 未来 Schema 会以无规则的旁路模式启动并保护原文件，Settings 的应用操作会被拒绝。
 若要回退到 v0.9.0，先退出新版，再恢复升级前的 v4 配置备份并从旧目录启动。保留新版本配置备份，
 切回新版时可恢复。自启动启用时从对应目录更新快捷方式。
@@ -121,5 +127,7 @@ Settings 会保留草稿并要求重新确认。
 
 ## 许可证
 
-InputFlow 采用 MIT License。Copyright (c) 2026 for-nobody。在 Settings 的「关于」可查阅 ZIP
-根目录的 `LICENSE.txt` 和 `THIRD-PARTY-NOTICES.txt`。上游许可材料见 `Licenses` 目录。
+InputFlow 软件采用 MIT License。品牌资源 © 2026 for-nobody，保留所有权利，使用须遵循
+[InputFlow 品牌政策](../governance/BRAND_POLICY.md)。在 Settings 的「关于」可离线查阅
+`LICENSE.txt`、`BRAND_POLICY.md`、`ARTWORKS-LICENSE.txt` 与 `THIRD-PARTY-NOTICES.txt`。
+上游许可材料见 `Licenses/`。

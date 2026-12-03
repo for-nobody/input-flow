@@ -2,13 +2,19 @@
 
 > 文档类型：当前进度唯一权威
 >
-> 最后更新：2026-12-03（Australia/Brisbane）
+> 最后更新：2026-12-04（Australia/Brisbane）
 >
 > 迁移开工基线：`main`（`979c387`），任务参考代码 `f8bcca7`
 
 ## 当前结论
 
-**v1.0.0 便携候选已冻结，联合验收尚未结项。** 干净提交 `d4e74c2` 所构建的正式 ZIP 已通过解压审计、
+**品牌与原生托盘已接入，正在收尾验收。** 正式应用图标、两主题六状态原生托盘、独立总开关、
+Schema v9 兼容迁移及双语「关于」许可入口已接入。本地集成 ZIP 已通过联合自动构建、程序化托盘与 Manager 复验、
+双语离线「关于」及真实 IPC 契约。96 DPI 下已验证 Settings 窗口图标及原生菜单的深浅和黑色高对比度切换。
+品牌政策待维护者审阅，其他主题场景、多 DPI、实体输入和会话恢复仍有覆盖缺口。
+[品牌集成执行记录](../records/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)
+
+**v1.0.0 联合验收尚未结项。** 此前冻结的 `d4e74c2` ZIP 已通过解压审计、
 本机程序化启动与故障回归、双语「关于」及真实 IPC 升级。实体测试通过 Num Lock 两态的四则运算及 Excel Enter，
 以及面板离板／持触两轮锁屏和一次面板离板短时 S0 睡眠恢复。激光笔完整按放 Alt+4 的四次往返均通过，
 持续按住左 Alt 时第二次 `4` 送达前台，保留 `FAIL`。同窗短样本未跑焦，C02 跨窗错投仍为 `FAIL`。
@@ -44,11 +50,12 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板子系统迁移 | 已结项，[迁移记录及保留限制](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md) |
 | 触控板防误触与接触生命周期加固 | 发行选型、构建与阶段结项完成。跨窗口错投仍为 FAIL，H4 未覆盖场景见[结项记录](../archive/touchpad-accidental-activation/README.md) |
 | 便携包启动器 | 经维护者确认归档。干净 Windows 11 上检出 .NET 缺失，安装 .NET 10 后成功启动。其余依赖测试的覆盖范围见[结项记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md) |
+| 品牌资源与原生托盘 | 本地实现和程序化复验完成，维护者政策审阅及剩余 Windows 实机验收待完成 |
 
 ## Stage 6 收口
 
-开发基线已接入实验性 Touch Click、演示激光笔和虚拟操作面板，以及普通规则同键双击。Schema v8
-支持多布局和自定义区域，v7 数字键盘迁移为经典布局。现场已验证媒体六键、PowerPoint 翻页、双框焦点
+开发基线已接入实验性 Touch Click、演示激光笔和虚拟操作面板，以及普通规则同键双击。现行 Schema v9 保留
+v8 多布局和自定义区域，v7 数字键盘迁移为经典布局。现场已验证媒体六键、PowerPoint 翻页、双框焦点
 和切层时旧接触取消。
 
 G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁屏恢复异常曾导致暂缓结项。后续修复后，
@@ -67,6 +74,7 @@ G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁�
 
 ## 下一项工作
 
-接续 [v1.0.0 便携发行与联合回归任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)，用同一 ZIP 补齐分发环境、
-稳定规则异常和触控板核心安全试次。C02 跨窗口错投仍为 `FAIL`。按任务卡第 10 节提交维护者审阅。
-维护者确认本轮复验结束后推送 GitHub 的 `main`，Release 延后。
+先收尾[品牌与托盘任务](../tasks/ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md)的政策审阅和实机覆盖，再接续
+[v1.0.0 便携发行与联合回归任务](../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)重新冻结候选。使用新 ZIP 补齐
+分发环境、稳定规则异常和触控板核心安全试次。C02 跨窗口错投仍为 `FAIL`。分发与发布决定按联合验收卡第 10 节
+提交维护者审阅。

@@ -77,6 +77,13 @@ static async Task RunLiveContractAsync()
     JsonElement apply = await client.ApplyConfigAsync(config);
     Assert(apply.GetProperty("outcome").GetString() == "applied", "live apply did not commit");
 
+    if (configResult.TryGetProperty("config_revision", out JsonElement revision))
+    {
+        JsonElement stale = await client.ApplyConfigAsync(config, expectedRevision: revision.GetUInt64());
+        Assert(stale.GetProperty("outcome").GetString() == "config_changed",
+            "Agent accepted a stale configuration revision");
+    }
+
     InputFlowClient eventClient = await InputFlowClient.ConnectAsync();
     await using InputFlowEventSubscription subscription = await eventClient.SubscribeEventsAsync();
     JsonElement paused = await client.PauseAsync();

@@ -109,6 +109,16 @@ public sealed class DraftSession
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SetInputRulesEnabled(bool enabled)
+    {
+        EnsureLoaded();
+        if (_draft!.SchemaVersion >= 9 && _draft.InputRulesEnabled != enabled)
+        {
+            _draft = _draft with { InputRulesEnabled = enabled };
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public void SetTouchpad(TouchpadDocument touchpad)
     {
         EnsureLoaded();

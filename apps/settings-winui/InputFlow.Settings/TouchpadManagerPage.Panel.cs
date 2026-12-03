@@ -246,7 +246,7 @@ public sealed partial class TouchpadManagerPage
         var window = new PanelCanvasWindow(layout, LayoutName(layout), PanelStatus?.WidthMm, PanelStatus?.HeightMm,
             edit => _draft.SavePanelCanvas(edit.Original, edit.Geometry, _draft.OperationInProgress || _host!.IsCapturing),
             picker => _host!.StartManagerCaptureAsync(picker), _host!.CancelCaptureBestEffortAsync,
-            () => _draft.OperationInProgress || _host!.IsCapturing);
+            () => _draft.OperationInProgress || _host!.IsCapturing, _host!.Agent);
         _panelEditors.Add(layout.Id, window);
         window.Closed += (_, _) =>
         {

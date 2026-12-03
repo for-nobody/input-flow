@@ -21,10 +21,45 @@ pub fn embed(binary: &str, filename: &str, description: &str, manifest: &str) {
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     let source = output.join("version.rc");
     let resource = output.join("version.res");
+    let assets = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
+        .join("../settings-winui/InputFlow.Settings/Assets");
+    let icon_resource = |id: u32, file: &str| {
+        let path = assets.join(file);
+        println!("cargo:rerun-if-changed={}", path.display());
+        assert!(
+            path.is_file(),
+            "Missing official InputFlow icon: {}",
+            path.display()
+        );
+        format!(
+            "{id} ICON \"{}\"\n",
+            path.to_string_lossy().replace('\\', "/")
+        )
+    };
+    let mut icons = icon_resource(101, "AppIcon.ico");
+    if binary == "inputflow-agent" {
+        for (theme_index, theme) in ["dark", "light"].into_iter().enumerate() {
+            for (state_index, state) in [
+                "rules-active",
+                "touchpad-active",
+                "all-active",
+                "paused",
+                "warning",
+                "error",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let id = 201 + (theme_index * 6 + state_index) as u32;
+                icons.push_str(&icon_resource(id, &format!("Status/{theme}-{state}.ico")));
+            }
+        }
+    }
     fs::write(
         &source,
         format!(
-            r#"1 VERSIONINFO
+            r#"#pragma code_page(65001)
+1 VERSIONINFO
 FILEVERSION {numbers}
 PRODUCTVERSION {numbers}
 FILEFLAGSMASK 0x3fL
@@ -49,6 +84,7 @@ BEGIN
         VALUE "Translation", 0x0409, 1200
     END
 END
+{icons}
 "#
         ),
     )

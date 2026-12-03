@@ -51,16 +51,21 @@ public partial class App : Application
         }
 
         _instance = SettingsInstance.TryAcquire();
+        bool openManager = Environment.GetCommandLineArgs().Contains("--touchpad-manager", StringComparer.Ordinal);
         if (_instance is null)
         {
-            Environment.Exit(SettingsInstance.ActivateExistingWindow());
+            Environment.Exit(SettingsInstance.ActivateExistingWindow(openManager));
             return;
         }
 
         var coordinator = new AgentConnectionCoordinator();
-        _window = new MainWindow(coordinator, ReleaseInstance);
-        _window.Activate();
-        SettingsInstance.RegisterWindow(WinRT.Interop.WindowNative.GetWindowHandle(_window));
+        var window = new MainWindow(coordinator, ReleaseInstance);
+        _window = window;
+        window.Activate();
+        SettingsInstance.RegisterWindow(WinRT.Interop.WindowNative.GetWindowHandle(window),
+            () => window.DispatcherQueue.TryEnqueue(window.RequestTouchpadManager));
+        SettingsInstance.NotifyTrayLanguage();
+        if (openManager) window.RequestTouchpadManager();
     }
 
     private void ReleaseInstance()

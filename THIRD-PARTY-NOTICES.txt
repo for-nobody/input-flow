@@ -6,6 +6,9 @@ Copyright (c) 2026 for-nobody
 
 The InputFlow project is licensed under the MIT License. The full project
 license is LICENSE in the source tree and LICENSE.txt in the portable ZIP.
+The original InputFlow brand assets are described in artworks/LICENSE.txt
+and the InputFlow Brand Policy, supplied in the portable ZIP as
+ARTWORKS-LICENSE.txt and BRAND_POLICY.md.
 Third-party components remain subject to their own terms and notices.
 
 Rust dependencies used by the Windows x64 release binaries

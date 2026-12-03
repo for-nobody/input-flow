@@ -66,7 +66,8 @@ internal sealed class PanelCanvasWindow : Window
     private TextBlock? _recordingStatus;
 
     public PanelCanvasWindow(PanelLayout layout, string name, double? width, double? height,
-        Func<PanelCanvasDraft, string?> save, Func<KeyPicker, Task> capture, Func<Task> cancelCapture, Func<bool> operationBusy)
+        Func<PanelCanvasDraft, string?> save, Func<KeyPicker, Task> capture, Func<Task> cancelCapture, Func<bool> operationBusy,
+        AgentConnectionCoordinator? agent)
     {
         _original = layout;
         _history = new(layout.Geometry);
@@ -162,6 +163,7 @@ internal sealed class PanelCanvasWindow : Window
         };
         _editor.Content = root;
         Content = _editor;
+        WindowBranding.Attach(this, _editor, agent);
         ShowStatus("Panel_SelectHelp");
         Refresh();
     }

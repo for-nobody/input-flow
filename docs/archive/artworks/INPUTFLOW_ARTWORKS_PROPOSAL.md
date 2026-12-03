@@ -1,5 +1,7 @@
 # InputFlow · 美术资源与视觉识别体系提案
 
+> 历史设计快照。现行方案见 [品牌与托盘设计](../../planning/INPUTFLOW_ARTWORKS_PROPOSAL.md)。
+
 **InputFlow Artworks — Visual Identity & Design Language Proposal**
 
 | 项目 | 说明 |
@@ -32,7 +34,7 @@ InputFlow 是面向 Windows 的输入控制工具，支持键盘、鼠标、触�
 
 ### 2.1 主标识与变体
 
-![图 1：应用图标、透明背景标识与单色标识概念](figures/01-brand-family.png)
+![图 1：应用图标、透明背景标识与单色标识概念](../../../artworks/figures/01-brand-family.png)
 
 采用两条交错的输入流作为品牌核心，表达 **Input Flow Transformation（输入流转换）**。
 
@@ -49,7 +51,7 @@ InputFlow 是面向 Windows 的输入控制工具，支持键盘、鼠标、触�
 
 ### 2.2 几何基线
 
-![图 2：256 单位画布、16 单位网格、曲线节点与控制点](figures/02-geometry.png)
+![图 2：256 单位画布、16 单位网格、曲线节点与控制点](../../../artworks/figures/02-geometry.png)
 
 | 属性 | 初始建议值 |
 | --- | --- |
@@ -79,7 +81,7 @@ InputFlow 是面向 Windows 的输入控制工具，支持键盘、鼠标、触�
 
 ## 3. 色彩系统
 
-![图 3：品牌色与语义色](figures/03-palette.png)
+![图 3：品牌色与语义色](../../../artworks/figures/03-palette.png)
 
 ### 3.1 Brand Colors
 
@@ -104,7 +106,7 @@ InputFlow 是面向 Windows 的输入控制工具，支持键盘、鼠标、触�
 
 ## 4. 系统托盘图标与运行状态
 
-![图 4：深浅色托盘及小尺寸比例预览](figures/04-tray-states.png)
+![图 4：深浅色托盘及小尺寸比例预览](../../../artworks/figures/04-tray-states.png)
 
 ### 4.1 状态矩阵
 
@@ -121,7 +123,7 @@ InputFlow 是面向 Windows 的输入控制工具，支持键盘、鼠标、触�
 
 ### 4.2 托盘交互概念
 
-![图 5：此前讨论的交互式托盘菜单截图（概念参考）](figures/06-tray-menu-reference.png)
+![图 5：此前讨论的交互式托盘菜单截图（概念参考）](../../../artworks/figures/06-tray-menu-reference.png)
 
 托盘菜单候选入口：Open Settings、Open Touchpad Manager、Enable Input Rules、Enable Touchpad、Pause All / Resume All、Exit InputFlow。菜单勾选、图标和 tooltip 应反映同一真实状态。恢复全部功能时是否恢复此前的开关组合，需在程序集成阶段明确。
 
@@ -134,7 +136,7 @@ Windows 现有托盘实现可在后续工程阶段评估复用 `Shell_NotifyIcon
 - 对于 16 px，允许专门简化箭头、触控板分隔线及状态徽记，不要求机械缩放主 Logo。
 - 深色、浅色、高对比度、常见 DPI 下分别验证；颜色之外应使用轮廓、状态符号和悬停文字表达状态。
 
-![图 6：此前讨论的主图标及托盘图标草案（截图参考）](figures/07-tray-icon-reference.png)
+![图 6：此前讨论的主图标及托盘图标草案（截图参考）](../../../artworks/figures/07-tray-icon-reference.png)
 
 ## 5. 子系统与功能图标
 
@@ -166,7 +168,7 @@ Windows 现有托盘实现可在后续工程阶段评估复用 `Shell_NotifyIcon
 
 ## 6. 网站与动态视觉
 
-![图 7：未来项目介绍网站的首屏视觉概念](figures/05-web-concept.png)
+![图 7：未来项目介绍网站的首屏视觉概念](../../../artworks/figures/05-web-concept.png)
 
 未来项目介绍页（计划地址 `solutions.for-nobody.com/input-flow`）与 GitHub README 可共享品牌符号、配色和几何语言。使用交错输入曲线、沿路径移动的事件光点、圆角功能卡片、规则节点及方向性动画。避免无意义粒子效果、过度发光与复杂科技背景。
 

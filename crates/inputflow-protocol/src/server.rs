@@ -40,6 +40,15 @@ pub struct ProtocolServerHandle {
     shutdown: PipeShutdown,
     handler: Arc<dyn ProtocolHandler>,
     thread: Option<JoinHandle<Result<(), String>>>,
+    active: Arc<AtomicBool>,
+}
+
+struct ServerActivity(Arc<AtomicBool>);
+
+impl Drop for ServerActivity {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
 }
 
 impl ProtocolServer {
@@ -54,7 +63,10 @@ impl ProtocolServer {
         let thread_closing = Arc::clone(&closing);
         let thread_handler = Arc::clone(&handler);
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
+        let active = Arc::new(AtomicBool::new(true));
+        let activity = ServerActivity(Arc::clone(&active));
         let thread = thread::spawn(move || {
+            let _activity = activity;
             run_accept_loop(listener, thread_handler, thread_closing, ready_tx)
         });
         match ready_rx.recv() {
@@ -63,6 +75,7 @@ impl ProtocolServer {
                 shutdown,
                 handler,
                 thread: Some(thread),
+                active,
             }),
             Ok(Err(error)) => {
                 let _ = thread.join();
@@ -83,6 +96,10 @@ impl ProtocolServer {
 }
 
 impl ProtocolServerHandle {
+    pub fn activity(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.active)
+    }
+
     pub fn shutdown(&mut self) -> Result<(), String> {
         let Some(thread) = self.thread.take() else {
             return Ok(());

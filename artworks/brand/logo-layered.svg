@@ -13,6 +13,20 @@
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg">
+  <title>InputFlow application logo</title>
+  <desc>Official InputFlow brand artwork.</desc>
+  <metadata>
+    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+             xmlns:dc="http://purl.org/dc/elements/1.1/">
+      <rdf:Description rdf:about="">
+        <dc:title>InputFlow application logo</dc:title>
+        <dc:creator>for-nobody</dc:creator>
+        <dc:rights>Copyright © 2026 for-nobody. All rights reserved. Use is subject to the InputFlow Brand Policy.</dc:rights>
+        <dc:description>Official InputFlow brand artwork.</dc:description>
+        <dc:source>https://github.com/for-nobody/input-flow/blob/main/docs/governance/BRAND_POLICY.md</dc:source>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
   <sodipodi:namedview
      id="namedview1"
      pagecolor="#ffffff"

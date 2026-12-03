@@ -676,4 +676,30 @@
   <data name="Manager_FinishDialog" xml:space="preserve"><value>Finish or cancel the open dialog before closing.</value></data>
   <data name="Manager_InvalidPreset" xml:space="preserve"><value>Check the preset fields before saving to the shared draft.</value></data>
   <data name="Manager_OperationInProgress" xml:space="preserve"><value>Shared operation in progress…</value></data>
+  <data name="InputRulesEnabled.Header" xml:space="preserve"><value>Enable Input Rules</value></data>
+  <data name="InputRulesEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Enable Input Rules</value></data>
+  <data name="InputRulesEnabled.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="InputRulesEnabled.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="RulesMaster_ConfirmedOff" xml:space="preserve"><value>Saved preference is off. Apply changes to update it.</value></data>
+  <data name="RulesMaster_ConfirmedOn" xml:space="preserve"><value>Saved preference is on. Apply changes to update it.</value></data>
+  <data name="AboutTagline.Text" xml:space="preserve"><value>Flow your next input.</value></data>
+  <data name="AboutSoftwareLicense.Text" xml:space="preserve"><value>Software licensed under the MIT License.</value></data>
+  <data name="AboutBrandCopyright.Text" xml:space="preserve"><value>Brand assets © 2026 for-nobody. All rights reserved. Use is subject to the InputFlow Brand Policy.</value></data>
+  <data name="AboutBrandPolicyButton.Content" xml:space="preserve"><value>InputFlow Brand Policy</value></data>
+  <data name="AboutArtworkLicenseButton.Content" xml:space="preserve"><value>Artwork license</value></data>
+  <data name="TrayStatus_Rules" xml:space="preserve"><value>Rules Active</value></data>
+  <data name="TrayStatus_Touchpad" xml:space="preserve"><value>Touchpad Active</value></data>
+  <data name="TrayStatus_All" xml:space="preserve"><value>All Active</value></data>
+  <data name="TrayStatus_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="TrayStatus_Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="TrayStatus_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="TrayReason_Exited" xml:space="preserve"><value>Agent exited unexpectedly</value></data>
+  <data name="TrayReason_Hook" xml:space="preserve"><value>input runtime stopped</value></data>
+  <data name="TrayReason_Connection" xml:space="preserve"><value>communication unavailable</value></data>
+  <data name="TrayReason_LastKnown" xml:space="preserve"><value>communication unavailable. Details show the last confirmed state.</value></data>
+  <data name="TrayReason_Touchpad" xml:space="preserve"><value>touchpad unavailable</value></data>
+  <data name="TrayReason_Output" xml:space="preserve"><value>touchpad output unavailable</value></data>
+  <data name="TrayReason_Config" xml:space="preserve"><value>configuration unavailable</value></data>
+  <data name="TrayReason_Pause" xml:space="preserve"><value>all input paused</value></data>
+  <data name="TrayReason_BothOff" xml:space="preserve"><value>both features disabled</value></data>
 </root>

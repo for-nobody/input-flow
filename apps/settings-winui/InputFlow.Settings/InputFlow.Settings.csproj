@@ -5,7 +5,7 @@
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>InputFlow_Settings</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
@@ -36,6 +36,8 @@
     <Content Include="Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png" />
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\AppIcon.ico" />
+    <Content Include="Assets\BrandSymbol.png" />
+    <Content Include="Assets\Status\*.ico" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
@@ -45,8 +47,15 @@
 
   <ItemGroup Condition="'$(InputFlowPortable)' != 'true'">
     <None Include="../../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../artworks/LICENSE.txt" Link="ARTWORKS-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../docs/governance/BRAND_POLICY.md" Link="BRAND_POLICY.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="CheckInputFlowBrandAssets" BeforeTargets="PrepareForBuild">
+    <ItemGroup><_StateIcon Include="Assets\Status\*.ico" /></ItemGroup>
+    <Error Condition="'@(_StateIcon->Count())' != '12'" Text="InputFlow requires 12 exported status ICO files in Assets\Status. See docs/reference/ARTWORKS_RESOURCES.md." />
+    <Error Condition="!Exists('Assets\AppIcon.ico') Or !Exists('Assets\BrandSymbol.png')" Text="InputFlow application or brand logo is missing. See docs/reference/ARTWORKS_RESOURCES.md." />
+  </Target>
 
   <!--
     Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging

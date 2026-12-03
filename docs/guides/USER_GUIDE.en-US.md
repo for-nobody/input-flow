@@ -1,5 +1,7 @@
 # InputFlow User Guide (Windows x64 Portable Package)
 
+**Flow your next input.**
+
 [English](USER_GUIDE.en-US.md) | [简体中文](USER_GUIDE.md)
 
 InputFlow is a local keyboard and mouse combination tool. `inputflow-agent.exe` owns the tray icon,
@@ -77,7 +79,11 @@ version just read. If the configuration changes again, Settings keeps your draft
 ## Pause, close, and exit
 
 - `F12`: emergency pause or resume.
-- Tray menu: shows authoritative state and can pause, resume, open Settings, or exit the Agent.
+- The tray menu shows the current state. **Enable Input Rules** and **Enable Touchpad** save independent preferences
+  and preserve individual rule and touchpad settings. **Pause All** and **Resume All** keep those preferences.
+- Double-click the icon to open Settings. Open Touchpad Manager from the menu when Touchpad is enabled and its controls are available.
+  Checkmarks reflect saved preferences. Changes edited in Settings take effect after applying them.
+  Check the tooltip or Settings and diagnostics for the reason behind a warning or error.
 - Closing Settings: closes only the Settings process; the Agent and rules continue running.
 - **Exit InputFlow**: performs a normal Agent shutdown and allows up to two seconds for releases of consumed keys.
 - Force-ending the process cannot guarantee recovery of historical input that was already withheld.
@@ -104,9 +110,10 @@ which contains configuration, language preferences, backups, and logs. Extract t
 directory and open `InputFlow.exe` there. Review your rules, enabled states, direction settings, and saved
 touchpad preferences. If you use autostart, run its enable script from the new directory.
 
-The current Agent reads schemas v1 through v8. It migrates the public v0.9.0 release's v4 rules, keeps
+The current Agent reads schemas v1 through v9. It migrates the public v0.9.0 release's v4 rules, keeps
 existing touchpad settings, and converts a v7 numpad into the classic layout. Touch Click defaults to off
-when absent from the old configuration. Migration occurs in memory and the Agent writes v8 when you apply
+when absent from the old configuration. The new input-rule master switch defaults to on when upgrading.
+Migration occurs in memory and the Agent writes v9 when you apply
 changes. When it detects a future schema, it starts in bypass with an empty rule set and refuses to overwrite
 the file. To roll back to v0.9.0, exit the new Agent, restore the pre-upgrade v4 backup, and reopen the old
 copy. Keep the new configuration separately for later use and update the autostart shortcut if enabled.
@@ -128,5 +135,7 @@ availability on other systems, partial `SendInput`, sleep/resume evidence, and 2
 
 ## License
 
-InputFlow uses the MIT License. Copyright (c) 2026 for-nobody. Settings About opens the ZIP's
-`LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Upstream license materials are in `Licenses/`.
+InputFlow software uses the MIT License. Brand assets © 2026 for-nobody. All rights reserved.
+Use is subject to the [InputFlow Brand Policy](../governance/BRAND_POLICY.md).
+Settings About opens the ZIP's `LICENSE.txt`, `BRAND_POLICY.md`, `ARTWORKS-LICENSE.txt`, and
+`THIRD-PARTY-NOTICES.txt` offline. Upstream license materials are in `Licenses/`.

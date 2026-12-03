@@ -111,6 +111,9 @@ try {
     Invoke-Checked { cargo fmt --all -- --check } 'Rust formatting check'
     Invoke-Checked { cargo test --workspace } 'Rust workspace tests'
     Invoke-Checked { cargo clippy --workspace --all-targets -- -D warnings } 'Rust Clippy'
+    Invoke-Checked {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\scripts\test-artworks.ps1'
+    } 'Official artwork export checks'
     Invoke-Checked { cargo build -p probe-cli } 'probe-cli build'
     Invoke-ReleaseNativeBuild
     Invoke-Checked {

@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Current on-disk schema version.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
+const PANEL_SCHEMA_VERSION: u32 = 8;
 const NUMPAD_SCHEMA_VERSION: u32 = 7;
 const PRESENTATION_SCHEMA_VERSION: u32 = 6;
 const TOUCH_CLICK_SCHEMA_VERSION: u32 = 5;
@@ -64,6 +65,7 @@ static SAVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub schema_version: u32,
+    pub input_rules_enabled: bool,
     pub emergency_bypass_key: KeyConfig,
     #[serde(default)]
     pub rules: Vec<RuleConfig>,
@@ -603,7 +605,7 @@ fn migration_notice(source_schema_version: u32) -> Option<String> {
 /// Parse a supported JSON document, reject unknown structures, and
 /// return a validated current-schema document without writing to disk.
 pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigError>> {
-    let value: Value = serde_json::from_str(text)
+    let mut value: Value = serde_json::from_str(text)
         .map_err(|error| vec![ConfigError(format!("invalid JSON: {error}"))])?;
     let source_schema_version = match value.get("schema_version") {
         None => LEGACY_SCHEMA_VERSION,
@@ -649,6 +651,7 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
             reject_legacy_double_tap(&previous.rules)?;
             Config {
                 schema_version: SCHEMA_VERSION,
+                input_rules_enabled: true,
                 emergency_bypass_key: previous.emergency_bypass_key,
                 rules: previous.rules,
                 touchpad: TouchpadConfig::default(),
@@ -664,6 +667,7 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
             reject_legacy_double_tap(&previous.rules)?;
             Config {
                 schema_version: SCHEMA_VERSION,
+                input_rules_enabled: true,
                 emergency_bypass_key: previous.emergency_bypass_key,
                 rules: previous.rules,
                 touchpad: previous.touchpad,
@@ -677,6 +681,7 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
             })?;
             Config {
                 schema_version: SCHEMA_VERSION,
+                input_rules_enabled: true,
                 emergency_bypass_key: previous.emergency_bypass_key,
                 rules: previous.rules,
                 touchpad: previous.touchpad,
@@ -690,6 +695,7 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
             })?;
             Config {
                 schema_version: SCHEMA_VERSION,
+                input_rules_enabled: true,
                 emergency_bypass_key: previous.emergency_bypass_key,
                 rules: previous.rules,
                 touchpad: previous.touchpad,
@@ -697,11 +703,25 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
                 numpad: previous.numpad.map(Into::into).unwrap_or_default(),
             }
         }
-        SCHEMA_VERSION => serde_json::from_value(value).map_err(|error| {
-            vec![ConfigError(format!(
-                "invalid schema v{SCHEMA_VERSION} document: {error}"
-            ))]
-        })?,
+        PANEL_SCHEMA_VERSION | SCHEMA_VERSION => {
+            if source_schema_version == PANEL_SCHEMA_VERSION {
+                let Value::Object(fields) = &mut value else {
+                    unreachable!("the schema_version was read from an object");
+                };
+                if fields.contains_key("input_rules_enabled") {
+                    return Err(vec![ConfigError(
+                        "input_rules_enabled requires schema v9".to_string(),
+                    )]);
+                }
+                fields.insert("input_rules_enabled".into(), Value::Bool(true));
+                fields.insert("schema_version".into(), Value::from(SCHEMA_VERSION));
+            }
+            serde_json::from_value(value).map_err(|error| {
+                vec![ConfigError(format!(
+                    "invalid schema v{SCHEMA_VERSION} document: {error}"
+                ))]
+            })?
+        }
         other => {
             return Err(vec![ConfigError(format!(
                 "unsupported schema_version {other} (supported: 1–{SCHEMA_VERSION})"
@@ -709,7 +729,7 @@ pub fn parse_and_migrate_json(text: &str) -> Result<MigrationReport, Vec<ConfigE
         }
     };
 
-    if source_schema_version < SCHEMA_VERSION {
+    if source_schema_version < PANEL_SCHEMA_VERSION {
         config.clear_conflicting_panel_defaults();
     }
     validate(&config)?;
@@ -723,6 +743,7 @@ fn migrate_v1(legacy: ConfigV1) -> Config {
     debug_assert_eq!(legacy.schema_version, LEGACY_SCHEMA_VERSION);
     Config {
         schema_version: SCHEMA_VERSION,
+        input_rules_enabled: true,
         touchpad: TouchpadConfig::default(),
         presentation: PresentationConfig::default(),
         numpad: crate::NumpadConfig::default(),
@@ -790,6 +811,7 @@ fn migrate_v2(previous: ConfigV2) -> Config {
     debug_assert_eq!(previous.schema_version, KEY_IDENTITY_SCHEMA_VERSION);
     Config {
         schema_version: SCHEMA_VERSION,
+        input_rules_enabled: true,
         touchpad: TouchpadConfig::default(),
         presentation: PresentationConfig::default(),
         numpad: crate::NumpadConfig::default(),
@@ -811,6 +833,7 @@ fn migrate_v3(previous: ConfigV3) -> Config {
     debug_assert_eq!(previous.schema_version, PREVIOUS_SCHEMA_VERSION);
     Config {
         schema_version: SCHEMA_VERSION,
+        input_rules_enabled: true,
         touchpad: TouchpadConfig::default(),
         presentation: PresentationConfig::default(),
         numpad: crate::NumpadConfig::default(),
@@ -1033,6 +1056,10 @@ fn validate(config: &Config) -> Result<Resolved, Vec<ConfigError>> {
         for rule_error in rule_errors {
             errors.push(ConfigError(rule_error.to_string()));
         }
+    }
+
+    if !config.input_rules_enabled {
+        rules.clear();
     }
 
     if errors.is_empty() {
@@ -1422,6 +1449,7 @@ fn temp_sibling(path: &Path, ext: &str) -> PathBuf {
 pub fn default_config() -> Config {
     Config {
         schema_version: SCHEMA_VERSION,
+        input_rules_enabled: true,
         touchpad: TouchpadConfig::default(),
         presentation: PresentationConfig::default(),
         numpad: crate::NumpadConfig::default(),
@@ -1447,6 +1475,7 @@ mod tests {
     fn sample_config() -> Config {
         Config {
             schema_version: SCHEMA_VERSION,
+            input_rules_enabled: true,
             touchpad: TouchpadConfig::default(),
             presentation: PresentationConfig::default(),
             numpad: crate::NumpadConfig::default(),
@@ -1476,6 +1505,10 @@ mod tests {
         let mut legacy = serde_json::to_value(&config).unwrap();
         legacy["schema_version"] = 6.into();
         legacy.as_object_mut().unwrap().remove("panel");
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("input_rules_enabled");
         let report = parse_and_migrate_json(&legacy.to_string()).unwrap();
         assert_eq!(report.source_schema_version, 6);
         assert_eq!(report.config, config);
@@ -1521,6 +1554,10 @@ mod tests {
         use inputflow_touchpad::panel::{Hit, Surface};
         let mut source = serde_json::to_value(default_config()).unwrap();
         source.as_object_mut().unwrap().remove("panel");
+        source
+            .as_object_mut()
+            .unwrap()
+            .remove("input_rules_enabled");
         source["schema_version"] = 7.into();
         source["numpad"] = serde_json::json!({
             "enabled": true, "guide": "two_seconds",
@@ -1565,6 +1602,37 @@ mod tests {
         let mut missing = serde_json::to_value(empty).unwrap();
         missing.as_object_mut().unwrap().remove("panel");
         assert!(parse_and_migrate_json(&missing.to_string()).is_err());
+    }
+
+    #[test]
+    fn master_switch_preserves_rules_and_independent_touchpad_bindings() {
+        let mut config = sample_config();
+        config.touchpad.experimental_enabled = true;
+        config.numpad.enabled = true;
+        let active = validate_config(&config).unwrap();
+        assert!(!active.rules.is_empty());
+        assert!(!active.mode_rules.is_empty());
+
+        config.input_rules_enabled = false;
+        let inactive = validate_config(&config).unwrap();
+        assert!(inactive.rules.is_empty());
+        assert_eq!(inactive.mode_rules, active.mode_rules);
+        let persisted = parse_and_migrate_json(&to_json_pretty(&config))
+            .unwrap()
+            .config;
+        assert_eq!(persisted, config);
+
+        let mut previous = serde_json::to_value(config).unwrap();
+        previous
+            .as_object_mut()
+            .unwrap()
+            .remove("input_rules_enabled");
+        previous["schema_version"] = 8.into();
+        let upgraded = parse_and_migrate_json(&previous.to_string())
+            .unwrap()
+            .config;
+        assert!(upgraded.input_rules_enabled);
+        assert_eq!(validate_config(&upgraded).unwrap().rules, active.rules);
     }
 
     #[test]
@@ -2100,6 +2168,7 @@ mod tests {
         };
         let mut config = Config {
             schema_version: SCHEMA_VERSION,
+            input_rules_enabled: true,
             touchpad: TouchpadConfig::default(),
             presentation: PresentationConfig::default(),
             numpad: crate::NumpadConfig::default(),
@@ -2526,6 +2595,7 @@ mod tests {
         for key in ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"] {
             let config = Config {
                 schema_version: SCHEMA_VERSION,
+                input_rules_enabled: true,
                 touchpad: TouchpadConfig::default(),
                 presentation: PresentationConfig::default(),
                 numpad: crate::NumpadConfig::default(),
@@ -2589,6 +2659,7 @@ mod tests {
             workers.push(std::thread::spawn(move || {
                 let config = Config {
                     schema_version: SCHEMA_VERSION,
+                    input_rules_enabled: true,
                     touchpad: TouchpadConfig::default(),
                     presentation: PresentationConfig::default(),
                     numpad: crate::NumpadConfig::default(),

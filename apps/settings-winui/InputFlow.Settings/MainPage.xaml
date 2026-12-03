@@ -262,6 +262,9 @@
                     </Border>
                     <Border Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                         <StackPanel Spacing="10">
+                            <ToggleSwitch x:Name="InputRulesEnabled" x:Uid="InputRulesEnabled" IsEnabled="False"
+                                          Toggled="InputRulesEnabled_Toggled" />
+                            <TextBlock x:Name="InputRulesStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             <TextBlock x:Uid="EmergencySectionTitle" FontSize="18" FontWeight="SemiBold" />
                             <TextBlock x:Uid="EmergencySectionDescription" TextWrapping="Wrap" />
                             <controls:KeyPicker x:Name="EmergencyKeyPicker" CaptureEnabled="False" />
@@ -271,6 +274,7 @@
                     <Border Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                         <StackPanel Spacing="8">
                             <TextBlock x:Uid="AgentStatusSectionTitle" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TrayStatusText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             <TextBlock x:Name="AgentStatusText" x:Uid="AgentStatusText" TextWrapping="Wrap" />
                             <TextBlock x:Name="AgentErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -294,14 +298,21 @@
             <ScrollViewer x:Name="AboutPage" Grid.Row="3" HorizontalContentAlignment="Stretch"
                           HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
                 <StackPanel MaxWidth="700" HorizontalAlignment="Left" Spacing="14">
+                    <Image Source="ms-appx:///Assets/BrandSymbol.png" Width="64" Height="64"
+                           HorizontalAlignment="Left" AutomationProperties.AccessibilityView="Raw" />
                     <TextBlock x:Name="AboutTitle" x:Uid="AboutPageTitle" FontSize="24"
                                FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock x:Uid="AboutTagline" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="VersionText" TextWrapping="Wrap" />
                     <TextBlock x:Uid="AboutDescription" TextWrapping="Wrap" />
                     <TextBlock x:Name="AboutCopyrightText" TextWrapping="Wrap" />
+                    <TextBlock x:Uid="AboutSoftwareLicense" TextWrapping="Wrap" />
+                    <TextBlock x:Uid="AboutBrandCopyright" TextWrapping="Wrap" />
                     <StackPanel Spacing="8">
-                        <Button x:Name="AboutLicenseButton" x:Uid="AboutLicenseButton" Click="AboutLegal_Click" />
-                        <Button x:Name="AboutNoticesButton" x:Uid="AboutNoticesButton" Click="AboutLegal_Click" />
+                        <Button x:Name="AboutLicenseButton" x:Uid="AboutLicenseButton" Tag="LICENSE.txt" Click="AboutLegal_Click" />
+                        <Button x:Uid="AboutBrandPolicyButton" Tag="BRAND_POLICY.md" Click="AboutLegal_Click" />
+                        <Button x:Uid="AboutArtworkLicenseButton" Tag="ARTWORKS-LICENSE.txt" Click="AboutLegal_Click" />
+                        <Button x:Name="AboutNoticesButton" x:Uid="AboutNoticesButton" Tag="THIRD-PARTY-NOTICES.txt" Click="AboutLegal_Click" />
                         <HyperlinkButton x:Name="AboutProjectLink" x:Uid="AboutProjectLink"
                                          NavigateUri="https://github.com/for-nobody/input-flow" />
                         <HyperlinkButton x:Name="AboutIssuesLink" x:Uid="AboutIssuesLink"
