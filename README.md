@@ -16,11 +16,11 @@ InputFlow v0.9.0 is available as a public GitHub Pre-release. The final RC-01 bu
 Settings, UI Automation, Narrator, layout, configuration, and physical-input smoke checks. The published ZIP's
 SHA-256 was verified after download. See the [v0.9.0 release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0).
 
-The `v1.0.0` portable package is in final release verification. The checkout includes same-key double taps,
+The `v1.0.0` portable package is available for Windows x64. It includes same-key double taps,
 a presentation pointer, a virtual touchpad panel, a dedicated Touchpad Manager, and the brand artwork
 and native tray controls. The [brand and tray archive](docs/archive/artworks/README.md) records the completed work and untested coverage.
 Touch Click is experimental and off by default. When enabled, unintended clicks or focus changes can
-still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V1.0.0.md) ·
+still occur. Formal soak testing remains pending. [Download v1.0.0](https://github.com/for-nobody/input-flow/releases/tag/v1.0.0) · [v1.0.0 notes](docs/releases/V1.0.0.md) ·
 [Current status](docs/status/CURRENT_STATUS.md) ·
 [v1.0.0 acceptance archive](docs/archive/v1.0.0-release/README.md) · [Touchpad archive](docs/archive/touchpad/README.md)
 

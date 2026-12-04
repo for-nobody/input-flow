@@ -14,7 +14,7 @@
 混合显示器与混合 DPI、专项候选的实际 Narrator 朗读为 `NOT TESTED`。品牌政策正文仍待单独审阅。
 [品牌与原生托盘归档](../archive/artworks/README.md)
 
-**v1.0.0 发行范围已收口，母子任务联合归档。** 维护者在 Windows 11 Pro 26H2 build 26300.9457 的 VMware 客体中验证了 VM 候选的缺 .NET 提示、补齐后启动、Agent 与 Settings 连接、普通规则和托盘。实体触控板受 VM 设备映射限制。C02 实验开启态和 P02 持键漏字符仍为 `FAIL`，F5 较长持键触发队列旁路的样本保留。详见[发行归档](../archive/v1.0.0-release/README.md)。
+**v1.0.0 已于 2026-12-04 正式发布，母子任务已联合归档。** `v1.0.0` tag 指向干净构建提交 `12cdb00`。维护者在 Windows 11 Pro 26H2 build 26300.9457 的 VMware 客体中验证了早期候选的缺 .NET 提示和补齐后启动，并确认最终包校验、首启、重开、普通规则与托盘退出。公开附件下载回读 SHA-256 为 `CB625970971C28C093D6E6003A3C29AA456A88F29F95DE005779D74812B34C17`。[GitHub Release](https://github.com/for-nobody/input-flow/releases/tag/v1.0.0) · [发行归档](../archive/v1.0.0-release/README.md)
 
 **Touch Click 防误触阶段经维护者接受后正式结项。** 发行选型保留第四版合成短触左击和长触右击，默认关闭。
 第四版在置信度和边缘保护之外，取消打字后 100 ms 内起手的合成短触。维护者接受快速主动轻点可能被取消及仍可能错投的风险，
@@ -47,7 +47,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 触控板防误触与接触生命周期加固 | 发行选型、构建与阶段结项完成。跨窗口错投仍为 FAIL，H4 未覆盖场景见[结项记录](../archive/touchpad-accidental-activation/README.md) |
 | 便携包启动器 | 经维护者确认归档。干净 Windows 11 上检出 .NET 缺失，安装 .NET 10 后成功启动。其余依赖测试的覆盖范围见[结项记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md) |
 | 品牌资源与原生托盘 | 经维护者确认结项归档，实测结果与未测范围见[归档](../archive/artworks/README.md) |
-| v1.0.0 发行与 UI 收口 | 母子任务已联合归档，正式包构建、补验与发布待完成。见[发行归档](../archive/v1.0.0-release/README.md) |
+| v1.0.0 发行与 UI 收口 | 正式发布及公开附件回读通过，母子任务已联合归档。见[发行归档](../archive/v1.0.0-release/README.md) |
 
 ## Stage 6 收口
 
@@ -72,4 +72,4 @@ G1 逐触得到 `a`、`b`、`a`，早期额外字符样本仍在原记录。锁�
 
 ## 下一项工作
 
-从干净提交构建并审计正式 ZIP，对照已有 VM 候选的文件与哈希，再进行最终包补验和 GitHub 发布回读。步骤和证据入口见[发行归档](../archive/v1.0.0-release/README.md)。
+v1.0.0 后续事项已登记，包括 C02 防误触、P02 持左 Alt 后再次按 `4` 的字符直通、F5 长持键触发队列旁路、剩余触控板实机覆盖及 G-POST 长测。[发布后待办](../planning/POST_V1_0_0_FOLLOW_UP.md)

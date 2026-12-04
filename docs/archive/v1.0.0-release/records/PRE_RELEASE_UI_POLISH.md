@@ -110,3 +110,28 @@ Windows App Runtime `2.7.0.0` x64，以及 VC++ `14.40.33816.0`。这些值描�
 早期 VM 候选的 Debug Settings 界面冒烟因本机应用控制策略为 `BLOCKED`。维护者当时授权用已构建的 Release 产物生成 VM 候选。该包的便携预检和中英启动冒烟均通过。
 
 本轮发行范围收口，实验开启态 C02 和持续持左 Alt 的 P02 继续为 `FAIL`，T5 较长持键触发队列旁路的样本保留。未覆盖分支见[发布后计划](../../../planning/POST_V1_0_0_FOLLOW_UP.md)。正式发行包重新构建、审计并按子卡复核与 VM 候选的差异。
+
+## 2026-12-04 · 正式构建、补验与回读
+
+正式 ZIP 构建自干净提交 `12cdb00f21e3768ae87dc50c1b02e91738496fd9`。`package-release.ps1 -RequireClean` 完成 Rust fmt、227 项 Rust 测试（1 项默认忽略）、严格 Clippy、原生 Release 和 WinUI Debug/Release 编译、C# Protocol 7 项及 Settings Core 29 项。Windows 应用控制拦截 Debug Settings 界面冒烟，事件为 Code Integrity 3033、3077，该步骤记为 `BLOCKED`。经维护者批准，在同一干净提交以 `package-release.ps1 -SkipBuild -SkipRestore` 使用已编译的原生 Release 产物、构建便携 Settings 并打包。便携预检和中英启动冒烟均通过，打包退出码为 0。未修改系统应用控制策略。
+
+独立解压审计核对了 113 个文件、60 个启动文件、x64 入口与 PE 导入、许可、依赖和包内链接。清单为 `v1.0.0`、`release`、`worktree_dirty=false`。最终 ZIP 和旧 VM ZIP 的文件路径完全相同，107 个文件内容一致，含 Launcher、Agent、PRI 和所装载的包内依赖。Settings EXE 与三份项目 DLL 的内容哈希和构建提交版本发生变化。其余两处变化为发行说明和包清单。两次构建之间的 Git 差异均为 Markdown。
+
+| 产物 | 最终 SHA-256 |
+|---|---|
+| `InputFlow-1.0.0-win-x64.zip`（12,507,546 字节） | `CB625970971C28C093D6E6003A3C29AA456A88F29F95DE005779D74812B34C17` |
+| `SHA256SUMS.txt`（95 字节） | `0DBAA30DA23BE2447204CC678CD845203F0ED3AD92F66DC45B78232B3A971336` |
+| `InputFlow.exe` | `A6B5366F76EC8AD2C7A361596C1D354E64A77709A3F8F701CA0BB9AF2734BDD8` |
+| `inputflow-agent.exe` | `BBBAF9A77C39FF790BCE9B83F62582F9F490F508E642E860348EF9AA15C9C591` |
+| `InputFlow.Settings.exe` | `DF983DF4C16DC62C6369EFF2ABCFA4F61C5A24281F961D613F9C6C858BCC2472` |
+| `InputFlow.Settings.dll` | `B1AF28D4BEE1486FBD158603C69036A918A0FF0C0AC8836B5ABFC7786D6C2954` |
+
+| 试次 | 结果与边界 |
+|---|---|
+| R01 / 本机启动器 | `PASS` · 从含空格和中文的目录冷启、Agent 与 Settings 就绪、重复启动复用、最小化恢复、关闭后重开、托盘打开设置。程序化检出了缺 PRI、缺或架构不匹配的 .NET、损坏入口、旧 Agent 冲突和就绪超时。 |
+| 本机双语 Settings | `PASS` · 中英「关于」和 MIT 弹窗、三组激光笔预设样式及选择行实际边界、代表性规则的新建、编辑、停用、删除和保存读回。另完成激光笔和面板草稿回归。 |
+| 本机托盘退出自动化 | `BLOCKED` · 菜单辅助功能接口返回 `DISP_E_MEMBERNOTFOUND`，两种语言的隔离试次由测试工具清理。旧候选 Agent 已从原路径按原参数恢复。最终包正常托盘退出由下面的直接 VM 操作确认。 |
+| 最终 ZIP 的 VM 补验 | `PASS` · 维护者核对同一 SHA-256 并完成解压、根入口首启、关闭后重开 Settings、一条普通规则及托盘退出，确认发布。未重新执行其它缺运行时、实际自启动或实体触控板分支。 |
+| GitHub 正式发布 | `PASS` · 2026-12-04 17:44:59 AEST 发布，`isDraft=false`、`isPrerelease=false`。远端附注 tag 解引用为实际构建提交。两份公开附件未使用认证下载并逐份核对哈希、大小与 `SHA256SUMS.txt`。ZIP 回读 SHA-256 与 VM 补验及本机冻结值一致。[GitHub Release](https://github.com/for-nobody/input-flow/releases/tag/v1.0.0) |
+
+证据在 `target/acceptance/pre-release-ui-polish/final-v1.0.0/`，含 `standard.*.log`、`release.*.log`、`final-audit.json`、`final-files.txt`、`final-native-imports.txt`、`package-differences.json`、`managed-versions.json`、`desktop-*/results.json`、`desktop-run.json`、`release/verification-6f3208c3/results.json`、`FINAL_VM_CHECK.md` 和 `github-public-verification.json`。本节通过发行后的文档提交补记，`v1.0.0` 指向 ZIP 的原构建提交。

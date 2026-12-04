@@ -15,10 +15,10 @@ InputFlow v0.9.0 已作为公开 GitHub Pre-release 发布。最终 RC-01 构建
 UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载的 ZIP 已复核 SHA-256。
 参见 [v0.9.0 Release](https://github.com/for-nobody/input-flow/releases/tag/v0.9.0)。
 
-`v1.0.0` 便携版正在进行最终发行验证。开发检出包括同键双击、演示激光笔、虚拟操作面板、独立触控板管理器和品牌资源与原生托盘。
+`v1.0.0` Windows x64 便携版已正式发布，包含同键双击、演示激光笔、虚拟操作面板、独立触控板管理器、品牌资源和原生托盘。
 [品牌与原生托盘归档](docs/archive/artworks/README.md)记录了已完成的工作与未测试的范围。
 触控点击是默认关闭的实验功能，手动启用后仍可能意外点击或改变焦点。正式长测尚未执行。
-[v1.0.0 发行说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
+[下载 v1.0.0](https://github.com/for-nobody/input-flow/releases/tag/v1.0.0) · [v1.0.0 发行说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
 [v1.0.0 验收归档](docs/archive/v1.0.0-release/README.md) ·
 [触控板归档](docs/archive/touchpad/README.md)
 
