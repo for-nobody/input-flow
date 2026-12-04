@@ -17,7 +17,7 @@
 1. 阅读适用的 `AGENTS.md`、[文档治理规则](../../../governance/DOCUMENTATION_POLICY.md)、[当前状态](../../../status/CURRENT_STATUS.md)和 [Windows 构建指南](../../../guides/BUILD_WINDOWS.md)。以实际工作树和维护者当前指令为准。
 2. 查看 `scripts/package-release.ps1`、`scripts/build-windows.ps1`、Settings 项目文件和 `win-x64.pubxml`。现有发布包同时内置 .NET 和 Windows App SDK，打包脚本也把两套运行时的文件列为必需项。改造时一并更新发布参数、打包校验规则及包清单。
 3. 检查 `apps/inputflow-agent/src/main.rs` 的 Agent 单实例、Settings 子进程和托盘启动路径，以及 Settings 的 `SettingsInstance.cs` 和连接逻辑。优先复用已有单实例和窗口激活机制。
-4. 在[执行记录](../records/PORTABLE_LAUNCHER.md)记录执行基线、实际构建和验收证据。本任务涉及启动与分发，触控板及普通规则的联合回归接续[触控板联合验收](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
+4. 在[执行记录](../records/PORTABLE_LAUNCHER.md)记录执行基线、实际构建和验收证据。本任务涉及启动与分发，触控板及普通规则的联合回归接续[触控板联合验收](../../v1.0.0-release/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
 
 ## 3. 运行环境检查
 

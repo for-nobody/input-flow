@@ -2,7 +2,7 @@
 
 > 文档类型：Codex 实施任务卡（联合验收子卡）
 >
-> 状态：待实施；适用 Windows x64 便携正式发行 `v1.0.0`。
+> 历史任务 · 2026-12-04 发行范围收口，随母卡联合归档。最终包和发布状态见[发行归档索引](../README.md)。
 >
 > 母卡：[TOUCHPAD_INTEGRATED_ACCEPTANCE.md](TOUCHPAD_INTEGRATED_ACCEPTANCE.md)
 >
@@ -27,7 +27,7 @@
 
 ## 1. 开工与文档治理
 
-- 阅读仓库及上级目录适用的 `AGENTS.md`（若存在）、[文档治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、母卡及[母卡执行记录](../records/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)、[品牌与原生托盘归档](../archive/artworks/README.md)、[Windows 构建指南](../guides/BUILD_WINDOWS.md)、[实机验收指南](../guides/WINDOWS_ACCEPTANCE.md)、[发行路线](../planning/RELEASE_ROADMAP.md)。有冲突时以维护者本轮指令优先，不静默修改历史结论。
+- 阅读仓库及上级目录适用的 `AGENTS.md`（若存在）、[文档治理](../../../governance/DOCUMENTATION_POLICY.md)、[当前状态](../../../status/CURRENT_STATUS.md)、母卡及[母卡执行记录](../records/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)、[品牌与原生托盘归档](../../artworks/README.md)、[Windows 构建指南](../../../guides/BUILD_WINDOWS.md)、[实机验收指南](../../../guides/WINDOWS_ACCEPTANCE.md)、[发行路线](../../../planning/RELEASE_ROADMAP.md)。有冲突时以维护者本轮指令优先，不静默修改历史结论。
 - 记录实际分支、完整 HEAD、`git status --short`、已有工作树改动及工具链。不要把旧候选的提交或哈希当作当前 HEAD；不要覆盖维护者未提交的工作或使用破坏性清理命令。
 - 开始执行时创建 `docs/records/PRE_RELEASE_UI_POLISH.md`，记录实际修改、测试和证据。母卡记录保留原样历史试次并追加本轮范围、结果索引及正式发行结论。详细进度仅由 `docs/status/CURRENT_STATUS.md` 统一汇总；先更新执行记录，再更新状态及根双语 README 摘要。
 - 证据存放于 `target/acceptance/` 下本专项独立子目录（名称可按现有工具约定调整），区分 UI 前后截图、自动测试、本机桌面、实体操作、VM 回报及正式候选。禁止将日常配置、私人输入、密钥、个人路径或未脱敏日志提交进仓库。每个试次记录候选提交/哈希、环境、操作、预期、实际、状态、证据位置及必要的复验方法。
@@ -134,7 +134,7 @@
 | DPI 与多显示器 | 不执行 125%、150%、200% 等扩展 DPI 矩阵，不执行混合 DPI、跨屏、负坐标、副屏拓扑/热插拔等专项；未覆盖项保持 NOT TESTED。当前环境单屏和普通窗口变化仍按 SUI01 验证 |
 | 辅助功能专项 | 本轮不安排 Narrator 实际朗读、实体 Tab 顺序专项、高对比度专项或独立可访问性矩阵；保持原有语义和历史证据。现有 UIA smoke 若是工具的一部分可正常运行，但不将其等同于人工辅助功能验证 |
 | 母卡其他剩余矩阵 | D01/D02/C01/C03/C04、P01～P06、O1/V01～V11、L01～L06、T5、R/U/A 中未被本卡 smoke、两项复验或 VM 范围覆盖的实体/扩展分支均登记为延期；包括多设备/断连、原生轻点组合、长时/持触睡眠、完整数字串/盲输计时、会议共享等。已有通过证据按原候选保留，不重复完整矩阵 |
-| 长期运行 | 30 分钟专项混合运行及 G-POST 的 1～2 小时、24 小时、72 小时/daily-drive 本轮不强制执行；保留 [POST_RELEASE_SOAK.md](../planning/POST_RELEASE_SOAK.md) 及相关缺口，后续版本再安排 |
+| 长期运行 | 30 分钟专项混合运行及 G-POST 的 1～2 小时、24 小时、72 小时/daily-drive 本轮不强制执行；保留 [POST_RELEASE_SOAK.md](../../../planning/POST_RELEASE_SOAK.md) 及相关缺口，后续版本再安排 |
 | 干净 Windows 完整分发 | 非延期至 release 后；为本轮必经维护者验收节点。仅在本机修改与测试结束后由维护者自行在 VM 操作并回报，见第 6 节 |
 
 在母卡执行记录及本轮记录中逐项维护原 ID/子场景、原状态/候选、最新状态、延期理由、用户影响、后续建议及证据位置。`DEFERRED` 是处置决定而非测试结果；用独立字段记“延期至发行后”，结果沿用 `FAIL`、`NOT TESTED`、`BLOCKED`、`INHERITED` 或有实际证据的 `PASS`。禁止批量将剩余未测项改为 PASS 或删除历史失败。若实际发生在稳定/默认路径的输入安全或数据问题，不得以 C02 的实验例外自动豁免。

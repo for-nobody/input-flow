@@ -94,7 +94,7 @@ Schema v9 添加普通键鼠规则总开关 `input_rules_enabled`。v1～v8 读�
 | D01／P01 | 双语文案、链接、包内许可、中文和空格目录启动及资源审计 `PASS` |
 | P02 | 联合自动构建和包内冒烟 `PASS`。实体输入与待复验的联合验收场景保持开放 |
 
-此轮品牌包结果作为历史证据。正式候选从集成托盘专项修复的干净提交重新冻结，并按[联合验收任务](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)复验受影响路径。Touch Click 实验功能继续默认关闭，历史 C02 跨窗错投保留 `FAIL`。
+此轮品牌包结果作为历史证据。正式候选从集成托盘专项修复的干净提交重新冻结，并按[联合验收任务](../../v1.0.0-release/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)复验受影响路径。Touch Click 实验功能继续默认关闭，历史 C02 跨窗错投保留 `FAIL`。
 
 ### 托盘专项补充
 

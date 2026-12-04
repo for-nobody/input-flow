@@ -22,7 +22,7 @@
 
 ## 历史证据与本轮映射
 
-历史来源为[触控板 Stage 1～6](../archive/touchpad/README.md)、[迁移结项](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)、[防误触试次](../archive/touchpad-accidental-activation/README.md)和[启动器记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md)。以下历史覆盖均为 `INHERITED`，C02 的既有失败为 `FAIL`。临时候选结果另记，正式候选仍须按任务卡重验。
+历史来源为[触控板 Stage 1～6](../../touchpad/README.md)、[迁移结项](../../touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)、[防误触试次](../../touchpad-accidental-activation/README.md)和[启动器记录](../../portable-launcher/records/PORTABLE_LAUNCHER.md)。以下历史覆盖均为 `INHERITED`，C02 的既有失败为 `FAIL`。临时候选结果另记，正式候选仍须按任务卡重验。
 
 | 本轮项目 | 历史证据及遗留 | 最短复验 |
 |---|---|---|
@@ -200,7 +200,7 @@ C02 历史 `FAIL` 原样保留。正式发行仍以最终包证据及维护者�
 | `mode-resources.csv` · 后段混合与待机 | 440.50 秒，最后一次采样累计 3,843 个观测事件 | 进程累计 CPU 17.77 秒，工作集 19.53 MiB，私有 3.97 MiB，10 线程，229 句柄 | 回调 P95 108 µs，最大 4,088 µs，IPC RTT 最大 3.851 ms |
 
 以上是两个独立进程的时段采样，第二段结束前切到待机并进行了三次普通规则试次。普通规则段的回调最大值
-保留于原始样本，原因未定。30 分钟真实混合运行和 [G-POST 长测](../planning/POST_RELEASE_SOAK.md) 仍为 `NOT TESTED`。
+保留于原始样本，原因未定。30 分钟真实混合运行和 [G-POST 长测](../../../planning/POST_RELEASE_SOAK.md) 仍为 `NOT TESTED`。
 
 ### 同窗与激光笔补充复验
 
@@ -231,4 +231,4 @@ C02 历史 `FAIL` 原样保留。正式发行仍以最终包证据及维护者�
 
 ## 2026-12-04 · 发行前 UI 收口
 
-[子任务卡](../tasks/PRE_RELEASE_UI_POLISH.md)限定了发行前剩余试次。当前工作树的界面、构建、候选身份、实机复验和延期记录见[子卡执行记录](PRE_RELEASE_UI_POLISH.md)。本记录中的历史试次继续对应原包。干净 Windows 维护者验收与正式发行仍待完成。
+[子任务卡](../tasks/PRE_RELEASE_UI_POLISH.md)限定了发行前剩余试次。维护者在 Windows 11 Pro 26H2 build 26300.9457 的 VMware 客体中验证了 `9d035c4` 验收包的 .NET 缺失提示与安装后恢复、Agent 与 Settings 连接、普通规则及托盘。部分分发分支仍未覆盖，实体触控板因设备映射受限。界面、构建、实机复验和 VM 结果见[子卡执行记录](PRE_RELEASE_UI_POLISH.md#2026-12-04--vm-验收回报与收口)。维护者确认母子卡联合归档并授权正式发行。本记录的历史试次各自对应原包，最终包的补验和发布证据单独追加。

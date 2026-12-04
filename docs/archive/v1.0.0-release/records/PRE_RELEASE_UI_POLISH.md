@@ -6,7 +6,7 @@
 
 - 分支 `main`，HEAD `aab162424e966e089787580b4ffa6b49a7d549b1`，与本地 `origin/main` 一致。开工时唯一工作树条目为 `?? docs/tasks/PRE_RELEASE_UI_POLISH.md`，保留维护者原文。仓库及上级目录未发现适用的 `AGENTS.md`。
 - Windows x64 build `26300.9974`，系统显示版本 `26H2`。项目工具链为 .NET SDK `10.0.404`、Rust `1.98.1-x86_64-pc-windows-msvc`。工件与日志保存在 `target/acceptance/pre-release-ui-polish/`，正式包尚待冻结。
-- 品牌与托盘专项以[归档证据](../archive/artworks/README.md)为继承基线。历史联合候选为 `d4e74c2cd682fa69feeb33626bb4e652ff974355`，ZIP SHA-256 为 `BA6FB1EB048D4C29E76F90BC1B67F58686C62E83035F82BF693495ECADE908DF`。
+- 品牌与托盘专项以[归档证据](../../artworks/README.md)为继承基线。历史联合候选为 `d4e74c2cd682fa69feeb33626bb4e652ff974355`，ZIP SHA-256 为 `BA6FB1EB048D4C29E76F90BC1B67F58686C62E83035F82BF693495ECADE908DF`。
 - C02 实验开启态跨窗口错投保持 `FAIL`，按子卡延期。RT01/P02 与 RT02/T5 的原始失败保留，复验结果单独记录。
 
 ## UI 改动
@@ -77,7 +77,7 @@
 
 ## 延期与遗留范围
 
-原始状态及各子试次见[母卡执行记录](TOUCHPAD_INTEGRATED_ACCEPTANCE.md#遗留试次与发行判断)、[触控板 Stage 1～6](../archive/touchpad/README.md)和[托盘专项](../archive/artworks/records/FIX_TRAY_ICON_RENDERING_AND_INTERACTION.md#矩阵与剩余范围)。历史通过项在相应原候选下保留。本轮采样只覆盖执行过的分支。
+原始状态及各子试次见[母卡执行记录](TOUCHPAD_INTEGRATED_ACCEPTANCE.md#遗留试次与发行判断)、[触控板 Stage 1～6](../../touchpad/README.md)和[托盘专项](../../artworks/records/FIX_TRAY_ICON_RENDERING_AND_INTERACTION.md#矩阵与剩余范围)。历史通过项在相应原候选下保留。本轮采样只覆盖执行过的分支。
 
 | 原 ID | 仍保留的结果及处置 | 用户影响和后续复验 |
 |---|---|---|
@@ -87,8 +87,26 @@
 | O1、V01～V11 | 完整数字串、盲输计时、复杂几何及其它未覆盖场景保持 `NOT TESTED`，延期。 | 逐目标补测 Num Lock 两态数字串、区域边界、图层焦点、不同板面、媒体和放映。历史通过的四则、表格及几何样本仍引用原候选。 |
 | L01～L06 | 长时/持触睡眠、更多活动模式及物理断连的剩余分支保持 `NOT TESTED`，延期。 | 对照旧接触零补发、首次绑定和恢复后新触的单次输出。原专项独立保留锁屏、S0 与 Explorer 的通过结果。 |
 | R02、R03、R05、U02、A01 | 干净 Windows VM 的核心分发流程保留为发行前门槛。任务栏闪烁等扩展回退、125%／150%／200%、混合显示器、实体 Tab、高对比度和 Narrator 专项保持各自原状态。 | VM 记录实际运行库、预检、首启、重开、退出和可覆盖的自启动；显示和辅助功能扩展覆盖在发行后补测。 |
-| T5 / G-POST | 30 分钟真实混合运行以及 1～2 小时、24 小时、72 小时和长期使用保持 `NOT TESTED`，延期。 | 继续使用[长测计划](../planning/POST_RELEASE_SOAK.md)，保留输入与资源趋势的会话和包身份。 |
+| T5 / G-POST | 30 分钟真实混合运行以及 1～2 小时、24 小时、72 小时和长期使用保持 `NOT TESTED`，延期。 | 继续使用[长测计划](../../../planning/POST_RELEASE_SOAK.md)，保留输入与资源趋势的会话和包身份。 |
 
-## VM 交接边界
+## 2026-12-04 · VM 验收回报与收口
 
-维护者已授权提交本轮改动并构建干净提交的 VM 候选。候选身份、最终解压审计和 VM 操作表随独立的 `target/acceptance/pre-release-ui-polish/vm-candidate-<commit>/` 输出保存。正式候选的干净 Windows 结果仍待维护者回报。P02 复现、C02 保留失败和 T5 的队列旁路观察一并交维护者审阅。母子任务及记录在 VM 回报和范围确认后联合归档。
+维护者完成 VM 验收并授权联合归档、构建和发布 v1.0.0。回报文件为
+`target/acceptance/pre-release-ui-polish/vm-candidate-9d035c4-release/VM_HANDOFF.md`。
+VM 候选来自干净提交 `9d035c418331cda68916e8731471449192c8fd87`，ZIP 12,507,274 字节。
+本机复算 SHA-256 为 `F9A05D6823C9A8FD0FF689768571A468ACFD44B708BF87181DA6B1BDBC462D2A`，
+与交接校验文件一致。原候选、校验文件和维护者原始回报独立保存。
+
+| ID | 结果与覆盖 |
+|---|---|
+| VM01 | VMware 中的 Windows 11 Pro 26H2，build 26300.9457。维护者报告从 VM 桌面解压运行，并提供运行时实测值。VM 内独立哈希复算、含空格／中文路径和快照细节为 `NOT TESTED`。 |
+| VM02 | `PASS` · 缺 .NET Desktop Runtime 时启动器显示 `0x80008083`，安装 .NET 10 后成功恢复。缺 Windows App Runtime、缺 VC++、不兼容架构、多项缺失、失败时进程状态及弹窗其它细节在该 VM 未单独取证。 |
+| VM03 | `PASS` · 补齐 .NET 后从根入口运行，Agent 与 Settings 正常连接，普通规则和托盘可用。首启状态读回、重复启动、进程复用、配置写入后的重开和正常退出未逐项回报。 |
+| VM04 | `NOT TESTED` · 不同工作目录、真实登录自启动、移动目录和移除。 |
+| 实体触控板 | `BLOCKED` · VMware 将宿主触控板映射为鼠标，无法验证实体触控板功能。开启触控板偏好时观察到托盘警告，普通规则仍可运行。 |
+
+VM 读回 Microsoft.WindowsDesktop.App `10.0.15`（通过 x64 SDK `10.0.404` 安装）、
+Windows App Runtime `2.7.0.0` x64，以及 VC++ `14.40.33816.0`。这些值描述本次宿主条件。
+早期 VM 候选的 Debug Settings 界面冒烟因本机应用控制策略为 `BLOCKED`。维护者当时授权用已构建的 Release 产物生成 VM 候选。该包的便携预检和中英启动冒烟均通过。
+
+本轮发行范围收口，实验开启态 C02 和持续持左 Alt 的 P02 继续为 `FAIL`，T5 较长持键触发队列旁路的样本保留。未覆盖分支见[发布后计划](../../../planning/POST_V1_0_0_FOLLOW_UP.md)。正式发行包重新构建、审计并按子卡复核与 VM 候选的差异。

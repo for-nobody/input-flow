@@ -2,13 +2,13 @@
 
 > 文档类型：Codex 实施任务卡
 >
-> 状态：待实施，回归基线以最终 Windows x64 便携候选为准。
+> 历史任务 · 2026-12-04 发行范围收口，随子卡联合归档。最终包和发布状态见[发行归档索引](../README.md)。
 >
 > 目标：完成正式发行所需的打包、文档、署名及「关于」页改动，用同一份 ZIP 验证启动、升级、普通规则和触控板 Stage 1～6。
 
 按[发行前 UI 微调与收口子卡](PRE_RELEASE_UI_POLISH.md)执行剩余工作。原第 3～10 节的剩余测试范围和第 10 节结项条件以子卡为准。以下保留原验收矩阵和历史要求，既有结果继续对应原候选。
 
-从纳入托盘专项修复的干净提交重新冻结最终候选。分发和「关于」验收同时核对[品牌与原生托盘归档](../archive/artworks/README.md)的
+从纳入托盘专项修复的干净提交重新冻结最终候选。分发和「关于」验收同时核对[品牌与原生托盘归档](../../artworks/README.md)的
 B01–B04、A01、D01、P01–P02，托盘及输入回归覆盖 S01–S07、T01–T05。归档中的多 DPI、混合显示器与实际
 Narrator 均为 `NOT TESTED`，分别对应托盘与窗口 DPI 检查、P03／P04 的显示环境及 A01 的实际朗读。旧冻结 ZIP 与
 专项 ZIP 的成绩继续对应各自产物。新候选 U01 需验证 v4、v7、v8 读取，v9 正式保存、两个总开关偏好和下一未知
@@ -16,8 +16,8 @@ Schema（v10）的写保护。
 
 ## 1. 开工基线与版本范围
 
-1. 读取适用的 `AGENTS.md`、[文档治理](../governance/DOCUMENTATION_POLICY.md)、[当前状态](../status/CURRENT_STATUS.md)、[发布路线](../planning/RELEASE_ROADMAP.md)、[启动器实施记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md)、[Windows 构建](../guides/BUILD_WINDOWS.md)和[实机验收工具](../guides/WINDOWS_ACCEPTANCE.md)。启动器已归档的快照基线为 `9d01fca`。以实际工作树为准，记录 HEAD、`git status --short` 和已有改动，保留维护者的工作。
-2. 从[触控板归档索引](../archive/touchpad/README.md)读取 Stage 1A/1B、2、3、4、5、6 的任务与执行记录，以及[子系统迁移结项](../archive/touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)、[防误触验收记录](../archive/touchpad-accidental-activation/README.md)。将历史遗留项映射到本卡。未列明的覆盖项补到执行记录，标明它是核心场景还是扩展兼容性场景。
+1. 读取适用的 `AGENTS.md`、[文档治理](../../../governance/DOCUMENTATION_POLICY.md)、[当前状态](../../../status/CURRENT_STATUS.md)、[发布路线](../../../planning/RELEASE_ROADMAP.md)、[启动器实施记录](../../portable-launcher/records/PORTABLE_LAUNCHER.md)、[Windows 构建](../../../guides/BUILD_WINDOWS.md)和[实机验收工具](../../../guides/WINDOWS_ACCEPTANCE.md)。启动器已归档的快照基线为 `9d01fca`。以实际工作树为准，记录 HEAD、`git status --short` 和已有改动，保留维护者的工作。
+2. 从[触控板归档索引](../../touchpad/README.md)读取 Stage 1A/1B、2、3、4、5、6 的任务与执行记录，以及[子系统迁移结项](../../touchpad-subsystem-migration/records/TOUCHPAD_SUBSYSTEM_MIGRATION_CLOSEOUT.md)、[防误触验收记录](../../touchpad-accidental-activation/README.md)。将历史遗留项映射到本卡。未列明的覆盖项补到执行记录，标明它是核心场景还是扩展兼容性场景。
 3. 发行目标为正式版本 `v1.0.0`，Windows x64 便携 ZIP，稳定范围包括普通键鼠规则、配置读写和升级、启动器与托盘链路。激光笔、虚拟面板按现有设置入口和功能状态回归，公开文案准确反映通过的范围。Touch Click 延续已接受的默认关闭实验方案，验证新配置的默认态、关闭态和保留既有用户偏好的升级路径。已知 C02 跨窗错投维持 `FAIL`，处理方式见第 10 节。
 4. 按“发行改动 → 冻结候选 → 分发和实机回归 → 交付发行建议”的顺序执行。改动限于本卡要求和回归所需的修复。复用现有 WinUI 页面、启动器、打包和验收入口。品牌资源、安装器、自动安装运行时、新功能及协议、Schema 行为变更需要独立授权。维护者审批实际 tag、推送和 GitHub Release 发布。
 
@@ -35,7 +35,7 @@ Schema（v10）的写保护。
 
 - 将启动器、Agent、Settings 的产品版本统一为 `1.0.0`。同步实际需要的 Cargo 元数据与锁文件、Settings 项目版本和 Windows manifest、协议库的产品版本常量、打包校验及「关于」页。协议版本和配置 Schema 各自遵循现有兼容契约。
 - 新建 `docs/releases/V1.0.0.md`，由打包脚本生成新包的 `RELEASE_NOTES.md`。产物为 `InputFlow-1.0.0-win-x64.zip` 和 `SHA256SUMS.txt`。清单标签为 `v1.0.0`，发行渠道与正式 Release 一致，修正打包脚本当前写死的 `pre-release`。已公开的 v0.9.0 附件及其说明继续作为历史依据。
-- 同步核对根目录 `README.md`、`README.zh-CN.md`、[中文用户指南](../guides/USER_GUIDE.md)、[英文用户指南](../guides/USER_GUIDE.en-US.md)、包内两份 README 和发布说明。检查包名、下载和校验、首次双击入口、支持范围和依赖、实际功能与实验标签、自启动、升级、卸载、配置位置、反馈、相对链接及已知限制。根目录 README 摘要和索引应区分候选、已验证和已发布状态。
+- 同步核对根目录 `README.md`、`README.zh-CN.md`、[中文用户指南](../../../guides/USER_GUIDE.md)、[英文用户指南](../../../guides/USER_GUIDE.en-US.md)、包内两份 README 和发布说明。检查包名、下载和校验、首次双击入口、支持范围和依赖、实际功能与实验标签、自启动、升级、卸载、配置位置、反馈、相对链接及已知限制。根目录 README 摘要和索引应区分候选、已验证和已发布状态。
 - 更新两份指南里的旧版本用语。快照的配置实现为 Schema v8，指南仍留有 v0.9.0 包名及 v4 的旧兼容描述。以实际代码与 U01 升级试次说明旧版迁移、偏好保留、未来 Schema 的写保护和回退方法。用实际 Windows build、运行时版本及实机结果确定公开的支持范围。文案如实区分已验证与声明的边界。
 
 ### 2.3 版权、贡献与第三方声明
@@ -141,7 +141,7 @@ C02 重用历史条件做同窗和跨窗连续打字，建议每组 5～10 分�
 
 - 触控板总开关关闭时回归长按、组合、键加鼠标、同键双击和鼠标四方向，覆盖命中、前缀失败、超时和抑制／回放。验证禁用规则、Caps／OEM／数字键区、录制、普通打字／拖拽、F12、保存重启读回、托盘及 Agent 独立运行。开启触控板但保持 Touch Click 关闭、且未进入任何模式，再复测关键路径。
 - 同一候选跑双语 Settings、正式 IPC 和异常保存回归。用 UI 操作读回结果，核对快捷键、屏幕阅读器或 UIA、缩放以及触控板 Manager 与主窗的共享草稿。
-- 建议在同一候选上执行至少 30 分钟真实混合使用，包含打字、拖动、切模式、激光笔绘制／清屏、面板输出和暂停恢复。记录 CPU、工作集／私有字节、线程、句柄、Hook 活动、回调延迟与资源回落。按 [G-POST 长测计划](../planning/POST_RELEASE_SOAK.md)登记已取得的长期运行证据及缺口，依据实际观测时长描述稳定性。维护者评估剩余长测覆盖对正式版本稳定承诺的影响。
+- 建议在同一候选上执行至少 30 分钟真实混合使用，包含打字、拖动、切模式、激光笔绘制／清屏、面板输出和暂停恢复。记录 CPU、工作集／私有字节、线程、句柄、Hook 活动、回调延迟与资源回落。按 [G-POST 长测计划](../../../planning/POST_RELEASE_SOAK.md)登记已取得的长期运行证据及缺口，依据实际观测时长描述稳定性。维护者评估剩余长测覆盖对正式版本稳定承诺的影响。
 
 ## 10. 缺陷处理、结项与交付
 

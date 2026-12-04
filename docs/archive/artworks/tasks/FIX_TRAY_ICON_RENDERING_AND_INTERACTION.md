@@ -4,7 +4,7 @@
 >
 > [品牌集成母卡](ARTWORKS_BRAND_AND_TRAY_INTEGRATION.md) · [托盘专项记录](../records/FIX_TRAY_ICON_RENDERING_AND_INTERACTION.md)
 >
-> 正文保留原验收契约及历史路径。维护者实施中确认暂用原生只读状态文字，归档时要求保留 `NOT TESTED` 项。后续正式候选见 [v1.0.0 联合验收](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
+> 正文保留原验收契约及历史路径。维护者实施中确认暂用原生只读状态文字，归档时要求保留 `NOT TESTED` 项。后续正式候选见 [v1.0.0 联合验收](../../v1.0.0-release/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。
 
 ## 1. 背景与问题定义
 

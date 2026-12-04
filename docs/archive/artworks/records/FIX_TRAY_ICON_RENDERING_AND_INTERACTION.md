@@ -79,4 +79,4 @@
 
 维护者于 2026-12-04 确认联合归档两张任务卡及两份记录。多 DPI、混合显示器与实际 Narrator 朗读明确标记为 `NOT TESTED`，其余未测分支沿用上表。品牌政策正文仍待单独审阅。
 
-专项包证据对应本记录的 ZIP。后续从纳入修复的干净提交重新冻结 v1.0.0 候选，进入[便携发行与联合验收](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。历史 C02 `FAIL` 保留。
+专项包证据对应本记录的 ZIP。后续从纳入修复的干净提交重新冻结 v1.0.0 候选，进入[便携发行与联合验收](../../v1.0.0-release/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)。历史 C02 `FAIL` 保留。

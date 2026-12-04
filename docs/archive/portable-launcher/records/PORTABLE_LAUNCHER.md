@@ -68,4 +68,4 @@
 - `dependency-test-8a92dd93/results.json` 记录隔离账户的真实 Bootstrap 与 .NET 宿主退出码。
 
 维护者确认归档便携启动器任务，L01／L02 的覆盖范围按上表保留。触控板及普通规则回归接续
-[触控板联合验收](../../../tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)，C02 跨窗口错投维持 FAIL。
+[触控板联合验收](../../v1.0.0-release/tasks/TOUCHPAD_INTEGRATED_ACCEPTANCE.md)，C02 跨窗口错投维持 FAIL。
