@@ -115,6 +115,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 - [首版发布归档记录](docs/archive/first-release/FIRST_RELEASE_RC_EXECUTION.md)
 - [Windows 构建指南](docs/guides/BUILD_WINDOWS.md)
 
+如发现疑似安全漏洞，请按[安全政策](SECURITY.md)私下报告。
+
 反馈问题时请提供 InputFlow 版本、Windows build、规则类型与参数、复现步骤、目标程序是否提升，以及移除
 敏感数据后的相关日志。不要上传私人配置或完整输入轨迹。
 

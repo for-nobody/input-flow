@@ -125,6 +125,8 @@ key parity, and English/Chinese runtime resource loading. Release packaging is p
 - [Archived first-release record](docs/archive/first-release/FIRST_RELEASE_RC_EXECUTION.md)
 - [Windows build guide](docs/guides/BUILD_WINDOWS.md)
 
+Report suspected vulnerabilities privately using the [security policy](SECURITY.md).
+
 When filing an issue, include the InputFlow version, Windows build, rule type and parameters, reproduction steps,
 target elevation state, and relevant logs with sensitive data removed. Do not upload private configurations or
 complete input traces.

@@ -8,8 +8,8 @@
 
 ## 1. 存储边界
 
-- 仓库根目录只保留双语入口 `README.md` 和 `README.zh-CN.md`。
-- 除这两个入口外，其他 Markdown 文档一律存放在 `docs/` 的职责目录中。
+- 仓库根目录保留双语入口 `README.md`、`README.zh-CN.md` 和 GitHub 安全政策 `SECURITY.md`。
+- 其他 Markdown 文档一律存放在 `docs/` 的职责目录中。
 - 源码、fixture 和脚本目录不放说明性 Markdown；对应说明分别放入 `docs/reference/` 或
   `docs/guides/`，并使用仓库根相对路径指向实际文件。
 - 不再创建 `check-fix-debug-list/`、根目录交接文档或同一内容的双份规划。
@@ -73,5 +73,5 @@ rg -n "check-fix-debug-list|00_InputFlow|InputFlow-项目规划|Steps\.md" READM
   -g "!docs/governance/DOCUMENTATION_POLICY.md"
 ```
 
-预期结果：除根目录双语 README 外，所有 Markdown 都在 `docs/`；活动文档没有旧路径；
+预期结果：除根目录双语 README 和 `SECURITY.md` 外，所有 Markdown 都在 `docs/`；活动文档没有旧路径；
 `git diff --check` 无错误。若 archive 正文保留历史路径，必须由 archive 提示说明其上下文。
