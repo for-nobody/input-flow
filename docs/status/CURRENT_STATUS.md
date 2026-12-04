@@ -48,6 +48,7 @@ SHA-256 与发布记录一致。[发布说明](../releases/V0.9.0.md) · [发布
 | 便携包启动器 | 经维护者确认归档。干净 Windows 11 上检出 .NET 缺失，安装 .NET 10 后成功启动。其余依赖测试的覆盖范围见[结项记录](../archive/portable-launcher/records/PORTABLE_LAUNCHER.md) |
 | 品牌资源与原生托盘 | 经维护者确认结项归档，实测结果与未测范围见[归档](../archive/artworks/README.md) |
 | v1.0.0 发行与 UI 收口 | 正式发布及公开附件回读通过，母子任务已联合归档。见[发行归档](../archive/v1.0.0-release/README.md) |
+| 首次 CodeQL 告警审查 | 安全政策已生效。两条 `rust/cleartext-logging` 告警均由维护者以 `False positive` 关闭，[任务和处置记录已归档](../archive/security-codeql-initial-review/records/SECURITY_CODEQL_INITIAL_REVIEW.md)。 |
 
 ## Stage 6 收口
 

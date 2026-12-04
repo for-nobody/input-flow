@@ -13,6 +13,7 @@
 | `plans/` | 被当前规划取代的历史全阶段计划 |
 | [品牌与原生托盘](artworks/README.md) | 原始美术设计提案、品牌集成和托盘专项的两张任务卡、执行记录与未测范围 |
 | [v1.0.0 发行收口](v1.0.0-release/README.md) | 便携发行与 UI 微调母子任务、执行记录、VM 回报及保留风险 |
+| [首次 CodeQL 告警审查](security-codeql-initial-review/records/SECURITY_CODEQL_INITIAL_REVIEW.md) | 两条告警的误报判定、最终处置及[任务卡](security-codeql-initial-review/tasks/SECURITY_CODEQL_INITIAL_REVIEW.md) |
 | `m6/` | M6 多轮可靠性任务、修复记录和最终基线 |
 | `m7/` | M7 A～E 任务、设计、执行和联合验收记录 |
 | `phase-f/` | 已完成的 Phase F 实施任务、现场验收任务和最终执行记录 |
