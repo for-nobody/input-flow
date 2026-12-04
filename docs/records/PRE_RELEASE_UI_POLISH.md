@@ -13,6 +13,7 @@
 
 - 规则页为窄窗导航按钮留出连接提示的前导空间。长规则 ID 可以换行，草稿状态允许单独换行。筛选器的操作区与命令栏按钮对齐，规则行的开关与操作按钮垂直居中。规则开关的开关态使用中英资源。
 - 设置页的诊断说明随可用宽度换行。触控板管理器的窄窗应用按钮避开导航按钮，预设侧栏与内容区顶部对齐。面板开关使用中英状态文字。
+- 维护者在 VM 交接前指出了激光笔预设的样式框边界偏差。中文 850 × 670 窗口实测红环、黄点、蓝笔的「样式」框宽分别为 92、92、106 px。下拉框现在使用表单列的可用宽度。调整前证据在 `pointer-alignment-before-zh/`，最终 VM 候选同尺寸复验见 `pointer-alignment-candidate-*/`。
 - 布局改动集中在 Settings 的 XAML、窗口布局事件和两份资源。便携 Launcher、Agent、Settings Core 和 Protocol 二进制与调整前的同工具链基线逐字节一致，见 `baseline-local-binary-comparison.json`。
 
 ## 构建与候选身份
@@ -39,7 +40,7 @@
 | UI02、UI03 · 规则编辑与 KeyPicker | 实窗打开编辑，进入并取消录制。比较 `editor-normal.png`、`editor-recording.png`、`editor-recording-cancelled.png`、`editor-narrow.png`。保留 KeyPicker 原生行内布局。 |
 | UI04 · 设置 | 实窗设置页的窄窗说明可换行、可滚动。见 `settings-narrow.png` 和 `settings-narrow-diagnostics.png`。 |
 | UI05 · 触控板入口与 Manager | 实窗双入口可打开。544 × 510 管理器按钮避开导航按钮。对照 `desktop-after-en-US/manager-overview-narrow.png` 与 `local-dark-en-US/manager-overview-narrow.png`。 |
-| UI06 · 激光笔 | 审查实际页和动态编辑器。见 `manager-presentation.png` 和 `manager-presentation-editor.png`。保留原样式、颜色和绑键布局。 |
+| UI06 · 激光笔 | 审查实际页和动态编辑器。样式框调整后与预设名称、颜色字段同列对齐。见 `manager-presentation.png`、`manager-presentation-editor.png` 和预设边界对照。 |
 | UI07 · 虚拟面板预设 | 预设列表顶端与管理区对齐，切窄窗后列表和操作区可滚动到达，开关显示当前语言。对照 `desktop-after-en-US/manager-panel.png` 与最终本机截图。 |
 | UI08 · 画布 | 画布的工具栏、板面、说明与区域列表在常用和窄窗实际渲染，继续使用现有工具栏及溢出菜单。见 `panel-canvas.png`、`panel-canvas-narrow.png`。 |
 | UI09、UI10 · 关于、弹窗与动态提示 | 中英「关于」窄窗和本地 MIT 弹窗可打开。录制中与取消提示可见。保留现有弹窗、链接和动态通知。见 `about-narrow.png`、`about-license-dialog.png` 和录制截图。 |
@@ -90,4 +91,4 @@
 
 ## VM 交接边界
 
-维护者已授权提交本轮改动并构建干净提交的 VM 候选。候选身份、最终解压审计和 VM 操作表随独立的 `target/acceptance/pre-release-ui-polish/vm-candidate/` 输出保存。正式候选的干净 Windows 结果仍待维护者回报。P02 复现、C02 保留失败和 T5 的队列旁路观察一并交维护者审阅。母子任务及记录在 VM 回报和范围确认后联合归档。
+维护者已授权提交本轮改动并构建干净提交的 VM 候选。候选身份、最终解压审计和 VM 操作表随独立的 `target/acceptance/pre-release-ui-polish/vm-candidate-<commit>/` 输出保存。正式候选的干净 Windows 结果仍待维护者回报。P02 复现、C02 保留失败和 T5 的队列旁路观察一并交维护者审阅。母子任务及记录在 VM 回报和范围确认后联合归档。

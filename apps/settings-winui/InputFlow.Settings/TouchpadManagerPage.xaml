@@ -142,7 +142,8 @@
                                 </StackPanel>
                                 <StackPanel x:Name="SelectedPresentationPreset" Spacing="8">
                                     <TextBox x:Uid="PresentationPresetName" x:Name="PresentationPresetName" LostFocus="PresentationPresetFields_Changed" />
-                                    <ComboBox x:Uid="PresentationShapeLabel" x:Name="PresentationShape" SelectionChanged="PresentationShape_Changed">
+                                    <ComboBox x:Uid="PresentationShapeLabel" x:Name="PresentationShape" HorizontalAlignment="Stretch"
+                                              SelectionChanged="PresentationShape_Changed">
                                         <ComboBoxItem x:Uid="PresentationShapeRing" />
                                         <ComboBoxItem x:Uid="PresentationShapeDot" />
                                         <ComboBoxItem x:Uid="PresentationShapeInk" />
