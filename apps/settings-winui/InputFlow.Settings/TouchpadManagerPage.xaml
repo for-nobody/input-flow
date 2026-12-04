@@ -133,7 +133,14 @@
                                 <TextBlock x:Uid="PresentationBindingsTitle" FontSize="18" FontWeight="SemiBold" />
                                 <StackPanel x:Name="PresentationBindings" Spacing="4" />
                                 <TextBlock x:Uid="PresentationPresetsTitle" FontSize="18" FontWeight="SemiBold" />
-                                <StackPanel x:Name="PresentationPresetRows" Spacing="3" />
+                                <Grid x:Name="PresentationPresetRows" ColumnSpacing="8" RowSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                </Grid>
                                 <StackPanel Spacing="6">
                                     <Button x:Uid="PresentationAddPreset" Click="PresentationAddPreset_Click" />
                                     <Button x:Uid="PresentationDeletePreset" x:Name="PresentationDeletePresetButton" Click="PresentationDeletePreset_Click" />

@@ -111,13 +111,11 @@ public sealed partial class TouchpadManagerPage
         }
 
         PresentationPresetRows.Children.Clear();
+        PresentationPresetRows.RowDefinitions.Clear();
         foreach (PresentationPreset preset in draft.Presets)
         {
-            var row = new Grid { ColumnSpacing = 7 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = PresentationPresetRows.RowDefinitions.Count;
+            PresentationPresetRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var defaultPick = new RadioButton { GroupName = "PresentationDefault", IsChecked = preset.Id == draft.DefaultPreset, MinWidth = 28 };
             AutomationProperties.SetName(defaultPick, AppResources.Format("Presentation_DefaultFormat", preset.Name));
             defaultPick.Checked += (_, _) =>
@@ -137,12 +135,13 @@ public sealed partial class TouchpadManagerPage
             };
             Grid.SetColumn(select, 2);
             Button bind = BindingButton(new(PresentationOperation.Preset, preset.Id, preset.Name, true), preset.Binding);
+            bind.HorizontalAlignment = HorizontalAlignment.Stretch;
             Grid.SetColumn(bind, 3);
-            row.Children.Add(defaultPick);
-            row.Children.Add(miniature);
-            row.Children.Add(select);
-            row.Children.Add(bind);
-            PresentationPresetRows.Children.Add(row);
+            foreach (FrameworkElement control in new FrameworkElement[] { defaultPick, miniature, select, bind })
+            {
+                Grid.SetRow(control, row);
+                PresentationPresetRows.Children.Add(control);
+            }
         }
         PresentationPreset? selected = draft.Presets.FirstOrDefault(preset => preset.Id == _selectedPresentationPreset)
             ?? draft.Presets.FirstOrDefault();
