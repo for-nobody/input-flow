@@ -642,6 +642,15 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void RootNavigation_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
+    {
+        if (ConnectionBar is not null)
+        {
+            // Minimal mode places the pane toggle over the leading edge of the content.
+            ConnectionBar.Margin = new Thickness(args.DisplayMode == NavigationViewDisplayMode.Minimal ? 32 : 0, 0, 0, 0);
+        }
+    }
+
     private void RootNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         string tag = (args.SelectedItemContainer?.Tag as string) ?? "rules";

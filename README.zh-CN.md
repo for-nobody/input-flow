@@ -19,6 +19,7 @@ UI Automation、Narrator、缩放、配置和物理输入 smoke，公开下载�
 [品牌与原生托盘归档](docs/archive/artworks/README.md)记录了已完成的工作与未测试的范围。
 触控点击是默认关闭的实验功能，手动启用后仍可能意外点击或改变焦点。正式长测尚未执行。
 [v1.0.0 候选说明](docs/releases/V1.0.0.md) · [当前状态](docs/status/CURRENT_STATUS.md) ·
+[发行前 UI 收口](docs/tasks/PRE_RELEASE_UI_POLISH.md) ·
 [触控板归档](docs/archive/touchpad/README.md)
 
 ## 架构与安全边界

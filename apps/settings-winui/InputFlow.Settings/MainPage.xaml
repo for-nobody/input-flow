@@ -21,6 +21,7 @@
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="False"
         PaneDisplayMode="Auto"
+        DisplayModeChanged="RootNavigation_DisplayModeChanged"
         SelectionChanged="RootNavigation_SelectionChanged">
         <NavigationView.MenuItems>
             <NavigationViewItem x:Name="RulesNavigation" x:Uid="RulesNavigation" IsSelected="True" Tag="rules">
@@ -79,19 +80,14 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Uid="RulesPageTitle" FontSize="24" FontWeight="SemiBold" />
-                            <TextBlock x:Name="RulesDescription" x:Uid="RulesPageDescription" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="RulesGlobalPause" x:Uid="RulesGlobalPause" Visibility="Collapsed"
-                                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                        </StackPanel>
-                        <TextBlock x:Name="DirtyText" x:Uid="DirtyText" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
-                    </Grid>
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Uid="RulesPageTitle" FontSize="24" FontWeight="SemiBold" />
+                        <TextBlock x:Name="RulesDescription" x:Uid="RulesPageDescription" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="RulesGlobalPause" x:Uid="RulesGlobalPause" Visibility="Collapsed"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock x:Name="DirtyText" x:Uid="DirtyText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+                    </StackPanel>
                     <CommandBar Grid.Row="1" DefaultLabelPosition="Right">
                         <AppBarButton x:Uid="AddRuleButton" Click="AddRule_Click" Icon="Add" />
                         <AppBarButton x:Name="SaveButton" x:Uid="SaveButton" Click="Save_Click" Icon="Save" />
@@ -101,7 +97,10 @@
                             <AppBarButton.Icon><SymbolIcon x:Name="InputRulesIcon" Symbol="Pause" /></AppBarButton.Icon>
                         </AppBarButton>
                         <CommandBar.Content>
-                            <ComboBox x:Name="GroupFilter" x:Uid="GroupFilter" MinWidth="160" SelectionChanged="GroupFilter_SelectionChanged" />
+                            <Grid MinHeight="48">
+                                <ComboBox x:Name="GroupFilter" x:Uid="GroupFilter" MinWidth="160" VerticalAlignment="Center"
+                                          SelectionChanged="GroupFilter_SelectionChanged" />
+                            </Grid>
                         </CommandBar.Content>
                     </CommandBar>
 
@@ -122,24 +121,32 @@
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
                                         <Border Margin="0,0,0,8" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
-                                            <Grid ColumnSpacing="10">
+                                            <Grid ColumnSpacing="8">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <ToggleSwitch AutomationProperties.Name="{Binding ToggleAutomationName}" IsOn="{Binding Enabled, Mode=TwoWay}" />
-                                                <StackPanel Grid.Column="1" Spacing="3">
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Id}" />
-                                                        <Border Padding="6,1" Background="{ThemeResource AccentFillColorSecondaryBrush}" CornerRadius="9"><TextBlock FontSize="11" Text="{Binding Group}" /></Border>
-                                                    </StackPanel>
+                                                <ToggleSwitch x:Uid="RuleRowToggle" MinWidth="0" VerticalAlignment="Center"
+                                                              AutomationProperties.Name="{Binding ToggleAutomationName}" IsOn="{Binding Enabled, Mode=TwoWay}" />
+                                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Id}" TextWrapping="Wrap" />
+                                                        <Border Grid.Column="1" Padding="6,1" VerticalAlignment="Top"
+                                                                Background="{ThemeResource AccentFillColorSecondaryBrush}" CornerRadius="9">
+                                                            <TextBlock FontSize="11" Text="{Binding Group}" />
+                                                        </Border>
+                                                    </Grid>
                                                     <TextBlock Text="{Binding TriggerSummary}" TextWrapping="Wrap" />
                                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{Binding ActionSummary}" TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <Button x:Uid="RuleRowEditButton" Grid.Column="2" AutomationProperties.Name="{Binding EditAutomationName}" Click="EditRule_Click" Tag="{Binding Id}" />
-                                                <Button x:Uid="RuleRowDeleteButton" Grid.Column="3" AutomationProperties.Name="{Binding DeleteAutomationName}" Click="DeleteRule_Click" Tag="{Binding Id}" />
+                                                <Button x:Uid="RuleRowEditButton" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="{Binding EditAutomationName}" Click="EditRule_Click" Tag="{Binding Id}" />
+                                                <Button x:Uid="RuleRowDeleteButton" Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="{Binding DeleteAutomationName}" Click="DeleteRule_Click" Tag="{Binding Id}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -295,7 +302,7 @@
                     <Border Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                         <StackPanel Spacing="8">
                             <TextBlock x:Uid="DiagnosticsSectionTitle" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock x:Uid="DiagnosticsSectionDescription" />
+                            <TextBlock x:Uid="DiagnosticsSectionDescription" TextWrapping="Wrap" />
                             <Button x:Uid="RefreshStatsButton" HorizontalAlignment="Left" Click="RefreshStats_Click" />
                             <TextBlock x:Name="StatsText" x:Uid="StatsText" FontFamily="Consolas" TextWrapping="Wrap" />
                         </StackPanel>

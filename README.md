@@ -21,7 +21,8 @@ a presentation pointer, a virtual touchpad panel, a dedicated Touchpad Manager, 
 and native tray controls. The [brand and tray archive](docs/archive/artworks/README.md) records the completed work and untested coverage.
 Touch Click is experimental and off by default. When enabled, unintended clicks or focus changes can
 still occur. Formal soak testing remains pending. [v1.0.0 notes](docs/releases/V1.0.0.md) ·
-[Current status](docs/status/CURRENT_STATUS.md) · [Touchpad archive](docs/archive/touchpad/README.md)
+[Current status](docs/status/CURRENT_STATUS.md) ·
+[Pre-release UI checklist](docs/tasks/PRE_RELEASE_UI_POLISH.md) · [Touchpad archive](docs/archive/touchpad/README.md)
 
 ## Architecture and safety boundaries
 

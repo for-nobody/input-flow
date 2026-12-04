@@ -50,6 +50,8 @@
   <data name="RulesGlobalPause.Text" xml:space="preserve"><value>All InputFlow output is paused. Use Resume All to restore output.</value></data>
   <data name="GroupFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filter rules by first key</value></data>
   <data name="RulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rule list</value></data>
+  <data name="RuleRowToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="RuleRowToggle.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="RuleRowEditButton.Content" xml:space="preserve"><value>Edit</value></data>
   <data name="RuleRowDeleteButton.Content" xml:space="preserve"><value>Delete</value></data>
   <data name="EmptyRulesText.Text" xml:space="preserve"><value>No rules in this group. Select New to begin.</value></data>
@@ -510,6 +512,8 @@
   <data name="NumpadEnabled.Header" xml:space="preserve"><value>Touchpad numpad</value></data>
   <data name="NumpadEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Allow the touchpad numpad</value></data>
   <data name="NumpadTitle.Text" xml:space="preserve"><value>Touchpad numpad</value></data>
+  <data name="NumpadEnabled.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="NumpadEnabled.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="NumpadGuideChoice.Header" xml:space="preserve"><value>On-screen guide</value></data>
   <data name="NumpadGuideChoice.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Numpad on-screen guide</value></data>
   <data name="NumpadGuideAlways.Content" xml:space="preserve"><value>Always show</value></data>

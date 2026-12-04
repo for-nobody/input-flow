@@ -50,6 +50,8 @@
   <data name="RulesGlobalPause.Text" xml:space="preserve"><value>InputFlow 的全部输出已暂停。使用「恢复全部」可恢复输出。</value></data>
   <data name="GroupFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>按首键筛选规则</value></data>
   <data name="RulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>规则列表</value></data>
+  <data name="RuleRowToggle.OnContent" xml:space="preserve"><value>开</value></data>
+  <data name="RuleRowToggle.OffContent" xml:space="preserve"><value>关</value></data>
   <data name="RuleRowEditButton.Content" xml:space="preserve"><value>编辑</value></data>
   <data name="RuleRowDeleteButton.Content" xml:space="preserve"><value>删除</value></data>
   <data name="EmptyRulesText.Text" xml:space="preserve"><value>当前分组没有规则。选择“新建”开始。</value></data>
@@ -510,6 +512,8 @@
   <data name="NumpadEnabled.Header" xml:space="preserve"><value>触控板数字键盘</value></data>
   <data name="NumpadEnabled.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>允许使用触控板数字键盘</value></data>
   <data name="NumpadTitle.Text" xml:space="preserve"><value>触控板数字键盘</value></data>
+  <data name="NumpadEnabled.OnContent" xml:space="preserve"><value>开</value></data>
+  <data name="NumpadEnabled.OffContent" xml:space="preserve"><value>关</value></data>
   <data name="NumpadGuideChoice.Header" xml:space="preserve"><value>屏幕提示</value></data>
   <data name="NumpadGuideChoice.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>数字键盘屏幕提示</value></data>
   <data name="NumpadGuideAlways.Content" xml:space="preserve"><value>始终显示</value></data>

@@ -8,7 +8,8 @@
         <KeyboardAccelerator Key="Escape" Invoked="CancelCapture_Invoked" />
     </UserControl.KeyboardAccelerators>
     <NavigationView x:Name="Navigation" x:Uid="ManagerNavigation" PaneDisplayMode="Auto"
-                    IsBackButtonVisible="Collapsed" IsSettingsVisible="False" SelectionChanged="Navigation_SelectionChanged">
+                    IsBackButtonVisible="Collapsed" IsSettingsVisible="False" DisplayModeChanged="Navigation_DisplayModeChanged"
+                    SelectionChanged="Navigation_SelectionChanged">
         <NavigationView.MenuItems>
             <NavigationViewItem x:Name="OverviewNavigation" x:Uid="ManagerOverviewNavigation" Tag="overview" IsSelected="True">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
@@ -30,7 +31,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <StackPanel Spacing="5">
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <StackPanel x:Name="ManagerActions" Orientation="Horizontal" Spacing="8">
                     <Button x:Name="ApplyButton" x:Uid="ApplyAllButton" Click="Apply_Click" />
                     <Button x:Name="RetryButton" x:Uid="RetryConnectionButton" Click="Retry_Click" Visibility="Collapsed" />
                 </StackPanel>
@@ -193,7 +194,8 @@
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PanelSidebarColumn" Width="248"/></Grid.ColumnDefinitions>
                                 <StackPanel x:Name="PanelDetails" Spacing="9" />
-                                <Expander x:Name="PanelSidebar" Grid.Column="1" HorizontalAlignment="Stretch" IsExpanded="True" x:Uid="ManagerPresetList">
+                                <Expander x:Name="PanelSidebar" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                          IsExpanded="True" x:Uid="ManagerPresetList">
                                     <StackPanel x:Name="PanelListContent" Spacing="6" />
                                 </Expander>
                             </Grid>

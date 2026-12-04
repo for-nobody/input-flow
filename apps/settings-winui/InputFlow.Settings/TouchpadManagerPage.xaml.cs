@@ -99,6 +99,14 @@ public sealed partial class TouchpadManagerPage : UserControl
         BindingEditor.Visibility = Visible(binding);
     }
 
+    private void Navigation_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
+    {
+        if (ManagerActions is not null)
+        {
+            ManagerActions.Margin = new Thickness(args.DisplayMode == NavigationViewDisplayMode.Minimal ? 32 : 0, 0, 0, 0);
+        }
+    }
+
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (PageScroll is null) return;
